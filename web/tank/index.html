@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#14160f">
+    <title>StackChan Dual Tank</title>
+    <link rel="stylesheet" href="style.css?v=5">
+</head>
+<body>
+    <div id="app">
+        <section id="connect" class="screen">
+            <header>
+                <h1>StackChan Dual Tank</h1>
+            </header>
+            <p id="status">スキャンして、左舷と右舷を割り当ててください。</p>
+            <button id="scan" class="primary" type="button">スキャン</button>
+            <ol class="steps">
+                <li><strong>スキャン</strong>で 1 台選び、リストの左舷か右舷を押す。</li>
+                <li>もう一度スキャンし、残りの台をもう一方に割り当てる。</li>
+                <li>両方つながると横向きの操作画面になる。中央は上で前進、下で後退、左右で旋回。左右のスティックは各舷を独立して操作する。数字はどちらも前進がプラス。離すと停止。</li>
+            </ol>
+            <ul id="devices" class="devices"></ul>
+            <p id="empty" class="empty">まだありません。スキャンは 1 台ずつの選択です。</p>
+            <p class="empty">localhost か HTTPS で開いてください。設定は保存しません。</p>
+        </section>
+
+        <section id="drive" class="screen" hidden>
+            <aside class="stick" data-side="left">
+                <div class="stick-head">
+                    <p class="stick-name">左舷</p>
+                    <div id="read-left" class="readout">0.00</div>
+                </div>
+                <div id="track-left" class="track" role="slider" aria-label="左舷。上で前進、下で後退" aria-orientation="vertical" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0" tabindex="0">
+                    <div class="y-origin"></div>
+                    <div class="center-mark"></div>
+                    <div id="knob-left" class="knob"></div>
+                </div>
+            </aside>
+            <div class="drive-center">
+                <header>
+                    <h1>操作</h1>
+                    <button id="disconnect" class="ghost" type="button">切断して再スキャン</button>
+                </header>
+                <p id="drive-status" class="status"></p>
+                <div id="joystick" class="joystick" aria-label="操縦。上で前進、下で後退、左右で旋回">
+                    <div class="y-origin"></div>
+                    <div class="x-origin"></div>
+                    <div id="joy-knob" class="joy-knob"></div>
+                </div>
+                <label class="safety">
+                    <span>
+                        安全モード
+                        <small>オンのとき速度は ±0.5</small>
+                    </span>
+                    <input id="safety" type="checkbox">
+                </label>
+                <div class="hud">
+                    <div>表情 <strong id="face-label">通常</strong></div>
+                    <div id="face-token">normal</div>
+                </div>
+            </div>
+            <aside class="stick" data-side="right">
+                <div class="stick-head">
+                    <p class="stick-name">右舷</p>
+                    <div id="read-right" class="readout">0.00</div>
+                </div>
+                <div id="track-right" class="track" role="slider" aria-label="右舷。上で前進、下で後退" aria-orientation="vertical" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0" tabindex="0">
+                    <div class="y-origin"></div>
+                    <div class="center-mark"></div>
+                    <div id="knob-right" class="knob"></div>
+                </div>
+            </aside>
+        </section>
+    </div>
+    <script type="module" src="app.js?v=5"></script>
+</body>
+</html>

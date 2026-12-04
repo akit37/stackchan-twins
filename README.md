@@ -1,0 +1,106 @@
+# StackChan Twins
+
+M5Stack 製品版スタックチャン (K151 / CoreS3) 用のファームウェアです。ホームからアプリを 1 つ開きます。アプリは Tank と平安京です。Tank は 2 台を向かい合わせに置き、それぞれのヨーサーボの連続回転で左右の輪を回します。平安京は、ネオ平安京エイリアンの検非違使と副使の向きを、2 台の首の角度で出します。
+
+公式ファームウェアのフォークではありません。連続回転の止め方は [@Yeq6X](https://github.com/Yeq6X) 氏の [stackchan-strider](https://github.com/Yeq6X/stackchan-strider) の firmware に合わせています。
+
+## 動き
+
+起動するとホームを表示する。サーボはトルクを切ったままにする。左右に滑らしてアプリを選び、タッチすると開く。開いたアプリでは、画面の下端から上へ滑らすと下に「ホーム」ボタンが出る。そのボタンをタッチするとホームに戻り、アドバタイズをやめて顔を消し、トルクを切る。ボタンの外をタッチするか、下へ滑らすとボタンは消える。Tank を開くと次を行う。
+
+1. ヨーとピッチのトルクを切る。サーボは角度へ戻さない
+2. 顔を `normal` にする
+3. BLE のアドバタイズを始める
+
+アドバタイズ名は `StackChanTank-XXXX` (Bluetooth MAC の下位 2 バイト) です。2 台は名前で区別できます。
+
+| 項目 | 値 |
+| --- | --- |
+| Service UUID | `e2e5e5e0-1234-5678-1234-56789abcdef0` |
+| Write Characteristic UUID | `e2e5e5e1-1234-5678-1234-56789abcdef0` |
+| プロパティ | Write / Write Without Response |
+
+書き込む値は UTF-8 の JSON です。MTU は 185 まで受けます。例の JSON は約 40 バイトあるので、セントラル側で MTU を 64 以上に上げてから書いてください。
+
+```json
+{"yaw_speed": 0.3, "face": "normal"}
+```
+
+| フィールド | 意味 |
+| --- | --- |
+| `yaw_speed` | -1.0〜1.0。0 は出力 0 で停止。正は BSP の反時計回り (CCW)、負は時計回り |
+| `face` | `normal` (通常) / `look` (横を見る) / `dizzy` (渦巻きの目) |
+| `side` | 省略できる。`left` はおでこに「左舷」、`right` は「右舷」。`{"side":"left"}` だけでも表示を変える。切れると消える |
+
+`yaw_speed` は `rotateX` の -1000〜1000 に直線で対応します。1.0 が最大速度です。サーボへ出す PWM は、0 はそのまま停止、0 以外は約 100〜1000 に割り当てます。小さい PWM のままでは Feetech が回り始めません。
+
+ヨーは、角度制限（サーボ EEPROM）を両方 0 にしてから PWM で回します。トルクが入ったままではこの書き込みが無視され、位置モードの移動時間として解釈されるので輪は回りません。書き込む前の角度制限は NVS の名前空間 `tank`（`yaw_min` / `yaw_max`）に残します。名前空間 `servo` の原点は変えません。フラッシュのバックアップを書き戻しても、サーボ内部の角度制限は戻りません。
+
+コマンドを受けているあいだは、ヨーをその速度で回し、約 1.5 秒ごとにピッチへ 0° を送ります。最後に受け取った有効なコマンドから 0.8 秒経つと、ヨーを出力 0 にしてから両方のトルクを切り、顔を `normal` に戻します。BLE が切れたときも同じです。無効な JSON は無視し、タイマーは更新しません。止まっているあいだはトルクを入れ直さないので、原点が端にある機体でもサーボが押し続けません。
+
+ヨーには `goHome` / `stop` / `moveX` / `moveYaw` を使いません。これらは角度指定で、輪が原点まで回ります。
+
+## ビルド
+
+PlatformIO と、Arduino-ESP32 3 系の pioarduino を使います。StackChan-BSP が ESP-IDF 5 の API を使うためです。
+
+```sh
+pio run
+```
+
+成果物は `.pio/build/stackchan/firmware.bin` です。
+
+## 書き込み
+
+アプリ本体だけを `0x20000` (出荷時のアプリ領域 `ota_0`) に書きます。ブートローダー、領域配置、NVS は出荷時のまま残します。NVS の名前空間 `servo` にはサーボの原点が入っているので消さないでください。
+
+書き込む前に、機体のフラッシュ (16MB) を読み出して保存しておくと戻せます。
+
+```sh
+python -m esptool --chip esp32s3 --port /dev/cu.usbmodemXXXX --baud 921600 read-flash 0x0 0x1000000 backup/stackchan_factory_flash_16MB.bin
+```
+
+`python` は PlatformIO の仮想環境 (`~/.platformio/penv/bin/python`) を使ってください。Windows では COM ポート番号に置き換え、ツールの導入は PowerShell で行ってください。
+
+アプリの書き込み:
+
+```sh
+pio run
+~/.platformio/penv/bin/python -m esptool --chip esp32s3 --port /dev/cu.usbmodemXXXX --baud 921600 write-flash 0x20000 .pio/build/stackchan/firmware.bin
+```
+
+`pio run -t upload` と `firmware.factory.bin` は使わないでください。PlatformIO は起動スロット情報を `0xe000` に書きますが、この機体では `0xd000` にあります。全消去もしないでください。NVS が消えます。
+
+出荷時の起動スロットが `ota_0` であることが前提です。公式ファームウェアの更新直後などで `ota_1` から起動している個体は、`0x20000` に書いても出荷時アプリが起動します。その場合は `boot_app0.bin` を `0xd000` に書いて otadata を初期化します。
+
+領域配置は `partitions_stackchan.csv` (出荷時と同じ) です。
+
+シリアルモニタは 115200 bps です。起動ログは `[home] open home` です。Tank を開くと `[tank] advertising StackChanTank-XXXX` と出ます。
+
+## アプリの足し方
+
+ファームウェアは `src/apps/app_<名前>/` に置き、`src/main.cpp` へ `installApp` を 1 行足す。起動時の画面はホームで、左右に滑らしてアプリを選び、タッチして開く。アイコンは `App::icon()` が RGB565 の画像を返すまで、円で出す。戻るボタンは各アプリの顔の描画から `drawHomeBar` する。アバターが画面を毎フレーム描き直すためである。Web は `web/<名前>/` に置き、`web/index.html` の一覧にリンクを足す。Tank の JSON とサーボの動かし方は `src/apps/app_tank/` にある。
+
+## Web
+
+ホームは [`web/`](web/) です。`cd web && python3 -m http.server 8000` のあと、Chrome で <http://localhost:8000/> を開く。Tank は <http://localhost:8000/tank/>、平安京は <http://localhost:8000/heian/> です。
+
+Tank の画面は、先にスキャンして左舷と右舷へ接続し、両方つながると操作画面になる。中央のジョイスティックと、左右舷それぞれのスティックがあります。動かした方に、もう一方のノブも追従します。各機体の画面左下に BLE 名が出ます。接続すると、おでこに「左舷」「右舷」が出ます。横向きの画面で上で前進、下で後退、中央スティックの左右で旋回です。画面の数字は両舷とも前進がプラスです。向かい合わせに置くので、右舷へ送る `yaw_speed` だけ符号を反転します。機体側の正は、どちらもヨーの反時計回りです。設定は保存しません。開き方と表情の決まりは [web/tank/README.md](web/tank/README.md) にあります。送る JSON は Tank アプリのコマンドと同じです。
+
+## 平安京
+
+画面のホームから平安京を開くと、アドバタイズ名は `StackChanHeian-XXXX` になります。Web は青帯を検非違使、赤帯を副使に割り当て、このリポジトリの `web/heian/neo_alien.html` の動きを読みます。スタートで両方とも正面（北）を向き、そのあと移動の向きへ首を向けます。掘る・埋めるあいだはピッチを上下に振り、顔は動作に合わせます。副使の台詞は赤帯の画面の吹き出しと口の動きで出します。ブラウザでは読み上げません。CoreS3 のスピーカーで日本語を話すには、公式の Agent アプリと同じく、本体の音声合成か、サーバで作った音声の再生が要ります。今回は入れていません。
+
+サービス UUID は `e2e5e5e2-1234-5678-1234-56789abcdef0`、書き込み UUID は `e2e5e5e3-1234-5678-1234-56789abcdef0` です。
+
+```json
+{"role":"red","dir":"e","act":"dig","face":"doubt","say":"穴を掘ります","n":3}
+```
+
+`dir` は `n` `e` `w` `s`、`act` は `idle` `dig` `fill`、`face` は `neutral` `happy` `angry` `sad` `doubt` `sleepy` です。`say` と `n`（1..999）は台詞があるときだけです。ヨーの正は反時計回りで、北を向いたときの左が西です。東は右 45°、西は左 45°、北と南は正面です。画面は 16bit で、割り当てるとおでこに青または赤の帯と役名が出ます。最後のコマンドから 0.8 秒経つか、BLE が切れると、トルクを切って顔を平常に戻します。開き方は [web/heian/README.md](web/heian/README.md) にあります。
+
+Tank を使った機体は、ヨーの角度制限がホイール用の 0 になっています。平安京を開くと、NVS の名前空間 `tank` に残した `yaw_min` / `yaw_max` へ戻してから角度で向けます。控えが無いときは 0..1000 を書きます。
+
+## 謝辞
+
+このプロジェクトは、[@Yeq6X](https://github.com/Yeq6X) 氏の [stackchan-strider](https://github.com/Yeq6X/stackchan-strider) にインスパイアされて作りました。

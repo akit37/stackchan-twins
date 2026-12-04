@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#14160f">
+    <title>StackChan Twins</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #14160f;
+            --ink: #f4f2e8;
+            --muted: #b4b6a4;
+            --line: #3a3e2e;
+            --panel: #22261a;
+            --left: #d5e36a;
+            font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100dvh;
+            background: var(--bg);
+            color: var(--ink);
+        }
+        main {
+            max-width: 40rem;
+            margin: 0 auto;
+            padding: 2.5rem 1.25rem 3rem;
+        }
+        h1 { font-size: 1.8rem; font-weight: 650; margin: 0 0 0.4rem; }
+        p { color: var(--muted); line-height: 1.5; }
+        ul { list-style: none; padding: 0; margin: 1.5rem 0 0; }
+        a.app {
+            display: block;
+            padding: 1rem 1.1rem;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: var(--panel);
+            color: inherit;
+            text-decoration: none;
+        }
+        a.app strong { display: block; font-size: 1.15rem; color: var(--left); }
+        a.app span { display: block; margin-top: 0.3rem; color: var(--muted); }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>StackChan Twins</h1>
+        <p>アプリを選ぶ。機体の画面で同じアプリを開いてから、Bluetooth で 2 台をつなぐ。</p>
+        <ul>
+            <li>
+                <a class="app" href="tank/">
+                    <strong>Tank</strong>
+                    <span>向かい合わせの 2 台を、左右の輪として動かす。</span>
+                </a>
+            </li>
+            <li>
+                <a class="app" href="heian/">
+                    <strong>平安京</strong>
+                    <span>検非違使と副使の向きを、2 台の首で出す。</span>
+                </a>
+            </li>
+        </ul>
+    </main>
+</body>
+</html>

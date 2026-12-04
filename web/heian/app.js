@@ -1,0 +1,517 @@
+import {
+    CHARACTERISTIC_UUID,
+    SEND_INTERVAL_MS,
+    SERVICE_UUID,
+    buddyAct,
+    currentLine,
+    dutyEntered,
+    encodePose,
+    encodeRole,
+    nextSay,
+    playerAct,
+    poseFor,
+    beginHold,
+} from "./pose.js?v=3";
+
+const DIR_LABEL = { n: "北", e: "東", w: "西", s: "南" };
+const ACT_LABEL = { idle: "待機", dig: "掘る", fill: "埋める" };
+const FACE_LABEL = {
+    neutral: "平常",
+    happy: "喜び",
+    angry: "力み",
+    sad: "悲しみ",
+    doubt: "集中",
+    sleepy: "居眠り",
+};
+
+const statusEl = document.querySelector("#status");
+const scanButton = document.querySelector("#scan");
+const disconnectButton = document.querySelector("#disconnect");
+const deviceList = document.querySelector("#devices");
+const emptyEl = document.querySelector("#empty");
+const liveEl = document.querySelector("#live");
+const playLiveEl = document.querySelector("#play-live");
+const frame = document.querySelector("#game");
+const toGameButton = document.querySelector("#to-game");
+const toSetupButton = document.querySelector("#to-setup");
+
+const found = [];
+const duty = { playing: false, stage: null };
+const hold = {
+    blue: { holdNorth: false, spawnKey: "n" },
+    red: { holdNorth: false, spawnKey: "n" },
+};
+let sayMemory = { n: 0, text: "", until: 0 };
+let busy = false;
+let timer = 0;
+let linkFault = "";
+
+function setStatus(text) {
+    statusEl.textContent = text;
+}
+
+function roleLabel(role) {
+    if (role === "blue") {
+        return "青帯";
+    }
+    if (role === "red") {
+        return "赤帯";
+    }
+    return "未割り当て";
+}
+
+function whoLabel(role) {
+    return role === "blue" ? "検非違使" : "副使";
+}
+
+function entryByRole(role) {
+    return found.find((entry) => entry.role === role) || null;
+}
+
+function game() {
+    try {
+        return frame.contentWindow && frame.contentWindow.gameInstance;
+    } catch (_err) {
+        return null;
+    }
+}
+
+function describe(role, pose, line) {
+    const head = `${roleLabel(role)} ${whoLabel(role)} ${DIR_LABEL[pose.dir]} ${ACT_LABEL[pose.act]} ${FACE_LABEL[pose.face]}`;
+    if (role === "red" && line) {
+        return `${head} 「${line}」`;
+    }
+    return head;
+}
+
+function snapshot() {
+    const instance = game();
+    if (!instance) {
+        return {
+            blue: { dir: "n", act: "idle", face: "sleepy" },
+            red: { dir: "n", act: "idle", face: "sleepy" },
+            say: null,
+            line: "",
+        };
+    }
+    const nextDuty = dutyEntered(duty, instance.state, instance.stage);
+    if (nextDuty.entered && instance.player && instance.buddy) {
+        hold.blue = beginHold(instance.player.dir);
+        hold.red = beginHold(instance.buddy.dir);
+    }
+    duty.playing = nextDuty.playing;
+    duty.stage = nextDuty.stage;
+
+    const line = currentLine(instance.bubble, instance.time);
+    const said = nextSay(sayMemory, line.text, line.until);
+    sayMemory = said.memory;
+    const hit = instance.state === "PLAYING" && instance.hitStop > 0;
+    const blue = poseFor({
+        state: instance.state,
+        hit,
+        saying: false,
+        dir: instance.player && instance.player.dir,
+        moving: !!(instance.player && instance.player.moving),
+        act: playerAct(instance.keys, instance.player && instance.player.moving),
+        holdNorth: hold.blue.holdNorth,
+        spawnKey: hold.blue.spawnKey,
+    });
+    const red = poseFor({
+        state: instance.state,
+        hit,
+        saying: !!said.say,
+        dir: instance.buddy && instance.buddy.dir,
+        moving: !!(instance.buddy && instance.buddy.moving),
+        act: buddyAct(instance.buddy && instance.buddy.work, instance.buddy && instance.buddy.moving),
+        holdNorth: hold.red.holdNorth,
+        spawnKey: hold.red.spawnKey,
+    });
+    hold.blue.holdNorth = blue.holdNorth;
+    hold.red.holdNorth = red.holdNorth;
+    return { blue, red, say: said.say, line: said.say ? said.say.text : "" };
+}
+
+function renderLive(shot) {
+    const text = `${describe("blue", shot.blue, "")}　／　${describe("red", shot.red, shot.line)}`;
+    liveEl.textContent = text;
+    playLiveEl.textContent = text;
+}
+
+function showGame() {
+    document.body.classList.add("playing");
+    frame.focus();
+}
+
+function showSetup() {
+    document.body.classList.remove("playing");
+}
+
+function payloadFor(role, pose, say) {
+    return encodePose(role, pose.dir, pose.act, pose.face, role === "red" ? say : null);
+}
+
+function sendPoses() {
+    const shot = snapshot();
+    renderLive(shot);
+    for (const role of ["blue", "red"]) {
+        const entry = entryByRole(role);
+        if (!entry || !entry.connected) {
+            continue;
+        }
+        try {
+            flush(entry, payloadFor(role, shot[role], shot.say));
+        } catch (err) {
+            setStatus(err && err.message ? err.message : "コマンドを作れませんでした。");
+        }
+    }
+}
+
+function ensureTimer() {
+    const live = found.some((entry) => entry.connected);
+    if (live && !timer && document.visibilityState !== "hidden") {
+        timer = setInterval(sendPoses, SEND_INTERVAL_MS);
+        sendPoses();
+    } else if ((!live || document.visibilityState === "hidden") && timer) {
+        clearInterval(timer);
+        timer = 0;
+    }
+}
+
+function renderList() {
+    deviceList.replaceChildren();
+    emptyEl.hidden = found.length > 0;
+    for (const entry of found) {
+        const item = document.createElement("li");
+        const who = document.createElement("div");
+        who.className = "who";
+        const name = document.createElement("strong");
+        name.textContent = entry.name;
+        const state = document.createElement("span");
+        state.className = "link-state";
+        const bits = [roleLabel(entry.role)];
+        if (entry.role) {
+            bits.push(whoLabel(entry.role));
+        }
+        bits.push(entry.connected ? "接続済み" : "未接続");
+        state.textContent = bits.join(" · ");
+        who.append(name, state);
+
+        const roles = document.createElement("div");
+        roles.className = "roles";
+        for (const role of ["blue", "red"]) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.dataset.role = role;
+            button.textContent = roleLabel(role);
+            button.setAttribute("aria-pressed", entry.role === role ? "true" : "false");
+            button.disabled = busy;
+            button.addEventListener("click", () => {
+                assign(entry, role);
+            });
+            roles.append(button);
+        }
+        item.append(who, roles);
+        deviceList.append(item);
+    }
+}
+
+function remember(device) {
+    let entry = found.find((item) => item.id === device.id);
+    if (entry) {
+        entry.device = device;
+        entry.name = device.name || entry.name || "名前なし";
+        return entry;
+    }
+    entry = {
+        device,
+        id: device.id,
+        name: device.name || "名前なし",
+        role: null,
+        connected: false,
+        characteristic: null,
+        canWithout: false,
+        canWith: false,
+        forceWithout: false,
+        inflight: false,
+        dirty: false,
+        desired: null,
+        closing: false,
+    };
+    device.addEventListener("gattserverdisconnected", () => {
+        onGattDisconnect(entry);
+    });
+    found.push(entry);
+    return entry;
+}
+
+async function scan() {
+    if (!navigator.bluetooth) {
+        setStatus("このブラウザは Web Bluetooth に対応していません。");
+        return;
+    }
+    if (location.protocol === "file:") {
+        setStatus("file:// では Bluetooth を使えません。localhost か HTTPS で開いてください。");
+        return;
+    }
+    scanButton.disabled = true;
+    try {
+        const device = await navigator.bluetooth.requestDevice({
+            filters: [{ services: [SERVICE_UUID] }, { namePrefix: "StackChanHeian" }],
+            optionalServices: [SERVICE_UUID],
+        });
+        remember(device);
+        renderList();
+        setStatus("青帯か赤帯を押してください。もう 1 台は、もう一度スキャンします。");
+    } catch (err) {
+        if (err && err.name === "NotFoundError") {
+            setStatus("スキャンをキャンセルしました。");
+        } else if (err && err.name === "SecurityError") {
+            setStatus("このページは Bluetooth を使えません。HTTPS か localhost で開いてください。");
+        } else {
+            setStatus(err && err.message ? err.message : "スキャンに失敗しました。");
+        }
+    } finally {
+        scanButton.disabled = false;
+        scanButton.blur();
+    }
+}
+
+function characteristicFlags(characteristic) {
+    const props = characteristic.properties || {};
+    const knowsWrite = "write" in props || "writeWithoutResponse" in props;
+    if (!knowsWrite) {
+        return {
+            canWithout: typeof characteristic.writeValueWithoutResponse === "function",
+            canWith:
+                typeof characteristic.writeValueWithResponse === "function" ||
+                typeof characteristic.writeValue === "function",
+        };
+    }
+    return {
+        canWithout: !!props.writeWithoutResponse,
+        canWith: !!props.write,
+    };
+}
+
+async function connectEntry(entry) {
+    const server = await entry.device.gatt.connect();
+    const service = await server.getPrimaryService(SERVICE_UUID);
+    const characteristic = await service.getCharacteristic(CHARACTERISTIC_UUID);
+    const flags = characteristicFlags(characteristic);
+    if (!flags.canWithout && !flags.canWith) {
+        throw new Error("書き込みできるキャラクタリスティックがありません。");
+    }
+    entry.characteristic = characteristic;
+    entry.canWithout = flags.canWithout;
+    entry.canWith = flags.canWith;
+    entry.forceWithout = !flags.canWithout && flags.canWith;
+    entry.connected = true;
+    entry.closing = false;
+    entry.inflight = false;
+    entry.dirty = false;
+    entry.desired = null;
+}
+
+async function writePayload(entry, text) {
+    const data = new TextEncoder().encode(text);
+    const characteristic = entry.characteristic;
+    if (!entry.forceWithout && entry.canWith) {
+        try {
+            if (characteristic.writeValueWithResponse) {
+                await characteristic.writeValueWithResponse(data);
+                return;
+            }
+            if (characteristic.writeValue) {
+                await characteristic.writeValue(data);
+                return;
+            }
+        } catch (err) {
+            if (!entry.canWithout || !characteristic.writeValueWithoutResponse || !canFallback(err)) {
+                throw err;
+            }
+            entry.forceWithout = true;
+        }
+    }
+    if (entry.canWithout && characteristic.writeValueWithoutResponse) {
+        await characteristic.writeValueWithoutResponse(data);
+        return;
+    }
+    throw new Error("write できないキャラクタリスティックです。");
+}
+
+function canFallback(err) {
+    const name = err && err.name;
+    if (name === "NetworkError" || name === "NotConnectedError") {
+        return false;
+    }
+    return (
+        name === "NotSupportedError" ||
+        name === "InvalidModificationError" ||
+        name === "InvalidStateError" ||
+        name === "OperationError" ||
+        name === "DataError"
+    );
+}
+
+function flush(entry, payload) {
+    if (!entry.connected || !entry.characteristic) {
+        return;
+    }
+    entry.desired = payload;
+    if (entry.inflight) {
+        entry.dirty = true;
+        return;
+    }
+    pump(entry);
+}
+
+function pump(entry) {
+    if (!entry.connected || !entry.characteristic || entry.desired == null) {
+        return;
+    }
+    const payload = entry.desired;
+    entry.inflight = true;
+    entry.dirty = false;
+    writePayload(entry, payload)
+        .catch((err) => {
+            if (entry.closing || !entry.connected) {
+                return;
+            }
+            const name = err && err.name;
+            if (name === "NetworkError" || name === "NotConnectedError") {
+                return;
+            }
+            setStatus(err && err.message ? err.message : "送信に失敗しました。");
+        })
+        .finally(() => {
+            entry.inflight = false;
+            if (entry.dirty && entry.connected && entry.desired !== payload) {
+                pump(entry);
+            } else {
+                entry.dirty = false;
+            }
+        });
+}
+
+function closeLink(entry) {
+    entry.closing = true;
+    entry.connected = false;
+    entry.characteristic = null;
+    entry.inflight = false;
+    entry.dirty = false;
+    entry.desired = null;
+    if (entry.device.gatt && entry.device.gatt.connected) {
+        entry.device.gatt.disconnect();
+    } else {
+        entry.closing = false;
+    }
+}
+
+function connectErrorText(err) {
+    if (err && err.name === "NotFoundError") {
+        return "平安京のサービスが見つかりません。機体で平安京を開いてください。";
+    }
+    if (err && err.name === "NetworkError") {
+        return "接続できませんでした。機体の電源と距離を確認してください。";
+    }
+    return err && err.message ? err.message : "接続に失敗しました。";
+}
+
+async function assign(entry, role) {
+    if (busy) {
+        return;
+    }
+    if (entry.role === role && entry.connected) {
+        return;
+    }
+    busy = true;
+    renderList();
+    setStatus(`${entry.name} を${roleLabel(role)}に接続しています。`);
+    try {
+        const previous = entryByRole(role);
+        if (previous && previous !== entry) {
+            previous.role = null;
+            closeLink(previous);
+        }
+        if (entry.role && entry.role !== role) {
+            entry.role = null;
+        }
+        entry.role = role;
+        if (!entry.device.gatt.connected) {
+            entry.connected = false;
+        }
+        if (!entry.connected) {
+            await connectEntry(entry);
+        }
+        flush(entry, encodeRole(role));
+        setStatus(`${roleLabel(role)}（${whoLabel(role)}）に ${entry.name} を接続しました。`);
+        ensureTimer();
+        frame.focus();
+    } catch (err) {
+        entry.role = null;
+        closeLink(entry);
+        setStatus(connectErrorText(err));
+    } finally {
+        busy = false;
+        renderList();
+    }
+}
+
+function onGattDisconnect(entry) {
+    const wasConnected = entry.connected;
+    entry.connected = false;
+    entry.characteristic = null;
+    entry.inflight = false;
+    entry.dirty = false;
+    if (entry.closing) {
+        entry.closing = false;
+        ensureTimer();
+        renderList();
+        return;
+    }
+    if (!wasConnected) {
+        return;
+    }
+    linkFault = `${roleLabel(entry.role)} (${entry.name}) が切れました。`;
+    setStatus(linkFault);
+    ensureTimer();
+    renderList();
+}
+
+async function disconnectAll() {
+    linkFault = "";
+    disconnectButton.disabled = true;
+    clearInterval(timer);
+    timer = 0;
+    for (const entry of found) {
+        entry.role = null;
+        closeLink(entry);
+    }
+    disconnectButton.disabled = false;
+    renderList();
+    setStatus("切断しました。もう一度スキャンして割り当ててください。");
+}
+
+scanButton.addEventListener("click", scan);
+disconnectButton.addEventListener("click", disconnectAll);
+toGameButton.addEventListener("click", showGame);
+toSetupButton.addEventListener("click", showSetup);
+frame.addEventListener("load", () => {
+    if (document.body.classList.contains("playing")) {
+        frame.focus();
+    }
+});
+document.addEventListener("visibilitychange", ensureTimer);
+window.addEventListener("pagehide", () => {
+    clearInterval(timer);
+    timer = 0;
+});
+
+if (!navigator.bluetooth) {
+    setStatus("このブラウザは Web Bluetooth に対応していません。Chrome、または対応ブラウザで開いてください。");
+    scanButton.disabled = true;
+} else if (location.protocol === "file:") {
+    setStatus("file:// では Bluetooth を使えません。localhost か HTTPS で開いてください。");
+}
+
+renderLive(snapshot());

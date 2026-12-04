@@ -1,0 +1,514 @@
+:root {
+    color-scheme: dark;
+    --bg: #14160f;
+    --ink: #f4f2e8;
+    --muted: #b4b6a4;
+    --line: #3a3e2e;
+    --panel: #22261a;
+    --left: #d5e36a;
+    --right: #f0a35a;
+    --ok: #9dcf73;
+    --warn: #e3b341;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+body {
+    min-height: 100dvh;
+    overscroll-behavior: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+button,
+input {
+    font: inherit;
+    color: inherit;
+}
+
+button {
+    min-height: 44px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    touch-action: manipulation;
+}
+
+button.primary {
+    width: 100%;
+    background: var(--left);
+    color: #1a2108;
+    border-color: transparent;
+    font-weight: 700;
+}
+
+button[aria-pressed="true"] {
+    background: var(--ink);
+    color: #1a2108;
+    border-color: transparent;
+}
+
+button:disabled {
+    opacity: 0.45;
+}
+
+button:focus-visible,
+input:focus-visible {
+    outline: 2px solid var(--left);
+    outline-offset: 2px;
+}
+
+#app {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    padding:
+        calc(12px + env(safe-area-inset-top))
+        calc(16px + env(safe-area-inset-right))
+        calc(12px + env(safe-area-inset-bottom))
+        calc(16px + env(safe-area-inset-left));
+}
+
+.screen {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    flex: 1;
+    min-height: 0;
+}
+
+.screen[hidden] {
+    display: none;
+}
+
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+h1 {
+    margin: 0;
+    font-size: 1.15rem;
+    letter-spacing: 0.01em;
+}
+
+.ghost {
+    background: transparent;
+}
+
+#status,
+.status {
+    margin: 0;
+    min-height: 1.4em;
+    color: var(--muted);
+    font-size: 0.95rem;
+    line-height: 1.4;
+}
+
+.steps {
+    margin: 0;
+    padding-left: 1.2rem;
+    color: var(--muted);
+    line-height: 1.5;
+}
+
+.steps strong {
+    color: var(--ink);
+    font-weight: 650;
+}
+
+.devices {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow: auto;
+}
+
+.devices li {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: #1b1e14;
+}
+
+.who {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.who strong {
+    font-size: 1.05rem;
+    overflow-wrap: anywhere;
+}
+
+.id,
+.link-state {
+    color: var(--muted);
+    font-size: 0.82rem;
+    overflow-wrap: anywhere;
+}
+
+.link-state.ok {
+    color: var(--ok);
+}
+
+.roles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.empty {
+    margin: 0;
+    color: var(--muted);
+}
+
+.safety {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: #1b1e14;
+}
+
+.safety span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.safety small {
+    color: var(--muted);
+}
+
+.safety input {
+    width: 1.4rem;
+    height: 1.4rem;
+    accent-color: var(--warn);
+}
+
+#drive {
+    display: grid;
+    grid-template-columns: minmax(5.2rem, 8.2rem) minmax(0, 1fr) minmax(5.2rem, 8.2rem);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "left center right";
+    gap: 12px;
+    min-height: 0;
+}
+
+#drive[hidden] {
+    display: none;
+}
+
+.drive-center {
+    grid-area: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+    gap: 8px;
+    min-width: 0;
+    min-height: 0;
+}
+
+.drive-center header {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.drive-center .ghost {
+    width: 100%;
+}
+
+.drive-center .status {
+    font-size: 0.82rem;
+    overflow-wrap: anywhere;
+}
+
+.drive-center .hud {
+    flex-direction: column;
+    gap: 2px;
+}
+
+.stick {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+}
+
+.stick[data-side="left"] {
+    grid-area: left;
+}
+
+.stick[data-side="right"] {
+    grid-area: right;
+}
+
+.stick-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.stick-name {
+    margin: 0;
+    font-weight: 700;
+}
+
+.stick[data-side="left"] .stick-name {
+    color: var(--left);
+}
+
+.stick[data-side="right"] .stick-name {
+    color: var(--right);
+}
+
+.track {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    border-radius: 28px;
+    background:
+        linear-gradient(var(--line), var(--line)) center / 2px 100% no-repeat,
+        #1b1e14;
+    border: 1px solid var(--line);
+    touch-action: none;
+    cursor: grab;
+}
+
+.track.held {
+    cursor: grabbing;
+}
+
+.stick[data-side="left"] .track.held {
+    border-color: var(--left);
+}
+
+.stick[data-side="right"] .track.held {
+    border-color: var(--right);
+}
+
+.track .y-origin {
+    position: absolute;
+    left: 50%;
+    top: -1px;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+}
+
+.center-mark {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    top: 50%;
+    height: 2px;
+    background: #5c6250;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.knob {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    height: 64px;
+    border-radius: 18px;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.stick[data-side="left"] .knob {
+    background: var(--left);
+}
+
+.stick[data-side="right"] .knob {
+    background: var(--right);
+}
+
+.track:not(.held) .knob {
+    transition: top 80ms linear;
+}
+
+#drive.following .track:not(.held) .knob,
+#drive.following .joystick:not(.held) .joy-knob {
+    transition: none;
+}
+
+.joystick {
+    position: relative;
+    flex: 1 1 auto;
+    align-self: center;
+    width: min(100%, 68dvh);
+    max-height: 100%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background:
+        linear-gradient(var(--line), var(--line)) center / 2px 100% no-repeat,
+        linear-gradient(var(--line), var(--line)) center / 100% 2px no-repeat,
+        radial-gradient(circle, transparent 58%, #2a2e20 59%, #2a2e20 61%, transparent 62%),
+        #1b1e14;
+    touch-action: none;
+    cursor: grab;
+}
+
+.joystick.held {
+    cursor: grabbing;
+    border-color: var(--ok);
+}
+
+.joystick .y-origin,
+.joystick .x-origin {
+    position: absolute;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+}
+
+.joystick .y-origin {
+    left: 50%;
+    top: 0;
+}
+
+.joystick .x-origin {
+    left: 100%;
+    top: 50%;
+}
+
+.joy-knob {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: var(--ink);
+    box-shadow: inset 0 0 0 8px var(--left);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+.joystick:not(.held) .joy-knob {
+    transition: transform 80ms linear;
+}
+
+.readout {
+    min-height: 1.2em;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+}
+
+.hud {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.hud strong {
+    color: var(--ink);
+    font-weight: 650;
+}
+
+body.driving {
+    height: 100dvh;
+    overflow: hidden;
+    touch-action: none;
+}
+
+body.driving #app {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    padding:
+        calc(8px + env(safe-area-inset-top))
+        calc(14px + env(safe-area-inset-right))
+        calc(8px + env(safe-area-inset-bottom))
+        calc(14px + env(safe-area-inset-left));
+}
+
+/* 縦持ちビューポートのとき、操作画面だけ横向きに見せる。
+   端末を反時計回りに倒すと、画面の上辺が手元の上になる。
+   safe area はビューポート基準のままなので、その向きに付け替える。 */
+body.driving.portrait-stage {
+    overflow: hidden;
+}
+
+body.driving.portrait-stage #app {
+    position: fixed;
+    width: 100vh;
+    width: 100dvh;
+    height: 100vw;
+    height: 100dvw;
+    min-height: 0;
+    top: 0;
+    left: 100vw;
+    left: 100dvw;
+    transform: rotate(90deg);
+    transform-origin: top left;
+    overflow: hidden;
+    padding:
+        calc(8px + env(safe-area-inset-right))
+        calc(12px + env(safe-area-inset-bottom))
+        calc(8px + env(safe-area-inset-left))
+        calc(12px + env(safe-area-inset-top));
+}
+
+body.driving #connect {
+    display: none;
+}
+
+#drive.broken .joystick,
+#drive.broken .track {
+    opacity: 0.4;
+    pointer-events: none;
+}
+
+@media (max-height: 420px) {
+    .joy-knob {
+        width: 52px;
+        height: 52px;
+    }
+
+    .knob {
+        height: 52px;
+    }
+
+    .drive-center {
+        gap: 6px;
+    }
+}

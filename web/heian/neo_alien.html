@@ -1,0 +1,2701 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ネオ平安京エイリアン</title>
+  <style>
+    :root {
+      --ink: #f3ead7;
+      --dim: #9a8b6e;
+      --gold: #e2b657;
+      --line: #6d5828;
+      --blood: #c44536;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      background: #000;
+      color: var(--ink);
+      font-family: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Times New Roman", serif;
+      min-height: 100%;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      padding: 14px 10px 28px;
+    }
+
+    button, input { font-family: inherit; }
+
+    .cabinet {
+      width: min(640px, 100%);
+      position: relative;
+    }
+
+    .titleline {
+      text-align: center;
+      letter-spacing: 0.42em;
+      font-size: 15px;
+      color: var(--gold);
+      padding: 2px 0 6px;
+    }
+
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 4px 2px 8px;
+      border-top: 1px solid var(--gold);
+      border-bottom: 1px solid var(--line);
+      font-size: 14px;
+      letter-spacing: 0.04em;
+    }
+
+    .hud b {
+      font-family: "Courier New", ui-monospace, monospace;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: 0;
+    }
+
+    .hud .warn b { color: var(--blood); }
+
+    .screen {
+      position: relative;
+      margin-top: 8px;
+      border: 2px solid var(--gold);
+      outline: 1px solid var(--line);
+      outline-offset: 2px;
+      background: #000;
+      line-height: 0;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      image-rendering: pixelated;
+      cursor: crosshair;
+    }
+
+    .scan {
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0.22) 0px,
+        rgba(0, 0, 0, 0.22) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .bubble {
+      position: absolute;
+      z-index: 3;
+      transform: translate(-50%, calc(-100% - 8px));
+      background: #f4ecd6;
+      color: #1c140c;
+      border: 1px solid #1c140c;
+      padding: 3px 8px 4px;
+      font-size: 13px;
+      line-height: 1.35;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 2px 2px 0 #1c140c;
+    }
+
+    .bubble[hidden] { display: none; }
+
+    .heard {
+      min-height: 1.2em;
+      margin-top: 8px;
+      color: var(--dim);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+    }
+
+    .reply {
+      min-height: 1.5em;
+      color: var(--gold);
+      font-size: 15px;
+    }
+
+    .dock {
+      display: flex;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .dock input {
+      flex: 1;
+      min-width: 0;
+      background: #000;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      padding: 7px 8px;
+      font-size: 15px;
+      border-radius: 0;
+    }
+
+    .dock input:focus {
+      outline: 1px solid var(--gold);
+      border-color: var(--gold);
+    }
+
+    .dock button, .seals button, .sound, .llm, .pad button {
+      background: #000;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 0;
+      cursor: pointer;
+    }
+
+    .dock button { padding: 0 10px; font-size: 14px; }
+
+    .dock button.on, .llm.on {
+      border-color: var(--blood);
+      color: #fff;
+    }
+
+    .seals {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .seals button, .llm {
+      padding: 5px 10px;
+      font-size: 14px;
+      letter-spacing: 0.08em;
+    }
+
+    .seals button:hover, .dock button:hover, .llm:hover, .sound:hover {
+      border-color: var(--gold);
+      color: #fff;
+    }
+
+    .help {
+      margin: 10px 0 0;
+      color: var(--dim);
+      font-size: 12px;
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    .sound {
+      position: absolute;
+      top: 0;
+      right: 0;
+      padding: 2px 8px;
+      font-size: 12px;
+    }
+
+    .pad {
+      display: none;
+      margin-top: 12px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 48px);
+      grid-template-rows: repeat(3, 40px);
+      gap: 4px;
+    }
+
+    .dpad button, .actions button {
+      font-size: 16px;
+    }
+
+    .actions { display: flex; gap: 8px; }
+
+    .actions button {
+      width: 84px;
+      height: 84px;
+      font-size: 18px;
+      letter-spacing: 0.12em;
+    }
+
+    @media (pointer: coarse), (max-width: 720px) {
+      .pad { display: flex; }
+    }
+  </style>
+</head>
+<body>
+  <div class="cabinet">
+    <button type="button" id="btnSound" class="sound">音 入</button>
+    <div class="titleline">ネオ平安京エイリアン</div>
+    <div class="hud">
+      <span>得点 <b id="scoreVal">000000</b></span>
+      <span>最高 <b id="highVal">000000</b></span>
+      <span>第<b id="stageVal">1</b>面</span>
+      <span>残 <b id="livesVal">●●●</b></span>
+      <span id="timeWrap">刻 <b id="timeVal">3:00</b></span>
+    </div>
+
+    <div class="screen" id="screen">
+      <canvas id="gameCanvas"></canvas>
+      <div id="bubble" class="bubble" hidden></div>
+      <div class="scan"></div>
+    </div>
+
+    <div class="heard" id="heard"></div>
+    <div class="reply" id="reply">副使は指令を待っています</div>
+
+    <div class="dock">
+      <input id="orderInput" type="text" maxlength="48" autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="指令（掘れ / そこを埋めて / 七条へ / 挟め）" aria-label="副使への指令">
+      <button type="button" id="btnSend">伝える</button>
+      <button type="button" id="btnMic" aria-pressed="false">マイク</button>
+    </div>
+
+    <div class="seals">
+      <button type="button" data-order="ついて来い">つけ</button>
+      <button type="button" data-order="穴を掘れ">掘れ</button>
+      <button type="button" data-order="埋めろ">埋めろ</button>
+      <button type="button" data-order="挟み撃ち">挟め</button>
+      <button type="button" data-order="待て">待て</button>
+      <button type="button" data-order="おまかせ">おまかせ</button>
+      <button type="button" id="btnLlm" class="llm" aria-pressed="false" title="解釈できない言い回しだけ、手元の LM Studio に聞きます">言葉係</button>
+    </div>
+
+    <div class="pad">
+      <div class="dpad">
+        <span></span>
+        <button type="button" id="btnUp" aria-label="上">▲</button>
+        <span></span>
+        <button type="button" id="btnLeft" aria-label="左">◀</button>
+        <span></span>
+        <button type="button" id="btnRight" aria-label="右">▶</button>
+        <span></span>
+        <button type="button" id="btnDown" aria-label="下">▼</button>
+        <span></span>
+      </div>
+      <div class="actions">
+        <button type="button" id="btnDig">掘</button>
+        <button type="button" id="btnFill">埋</button>
+      </div>
+    </div>
+
+    <p class="help">
+      矢印かWASDで移動。Zかスペースで前方を掘る。Xで埋める。掘ると埋めは別の手です。<br>
+      青衿があなた、灰のロボ（赤帯）が副使。大路は一条から七条、一筋から七筋。<br>
+      指令は声でも下の欄でも。欄にいるときはEscか画面をクリックすると足が動きます。
+    </p>
+  </div>
+
+  <script>
+    /* ネオ平安京エイリアン — 副使との協力
+       本家に合わせ、穴は前方へ5段階。完成した穴だけが敵を捕らえる。
+       未完成の穴は敵が通ると消える。小さい穴でも検非違使は踏めない。
+       落ちた敵は、埋めてはじめて得点。早いほど高い。他の敵が触れると救出される。 */
+
+    const TILE = 26;
+    const GRID = 21;
+    const MARGIN_L = 42;
+    const MARGIN_T = 20;
+    const VIEW_W = MARGIN_L + GRID * TILE;
+    const VIEW_H = MARGIN_T + GRID * TILE;
+    const AVENUES = [1, 4, 7, 10, 13, 16, 19];
+    const CENTER = 10;
+    const JO = ['一条', '二条', '三条', '四条', '五条', '六条', '七条'];
+    const SUJI = ['一筋', '二筋', '三筋', '四筋', '五筋', '六筋', '七筋'];
+    const HOLE_MAX = 5;
+    const DIG_INTERVAL = 0.16;
+    const TRAP_TIME = 11;
+    const STAGE_LIMIT = 180;
+    const PANIC_SPEED = 132;
+
+    const DIR = {
+      up:    { x: 0, y: -1, name: '上' },
+      down:  { x: 0, y:  1, name: '下' },
+      left:  { x:-1, y:  0, name: '左' },
+      right: { x: 1, y:  0, name: '右' }
+    };
+    const DIRS = [DIR.up, DIR.down, DIR.left, DIR.right];
+    const ALIEN_COLORS = ['#e24b4b', '#3aaa5a', '#e0b03a', '#8a63c9', '#3aa0c9', '#e07a3a'];
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function shuffle(list, rng) {
+      const a = list.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        const tmp = a[i];
+        a[i] = a[j];
+        a[j] = tmp;
+      }
+      return a;
+    }
+
+    function stageTuning(stage) {
+      const cycle = ((stage - 1) % 9) + 1;
+      const group = Math.floor((cycle - 1) / 3);
+      const slot = (cycle - 1) % 3;
+      const loop = Math.floor((stage - 1) / 9);
+      return {
+        aliens: [4, 6, 8][slot],
+        alienSpeed: [46, 64, 86][group] + loop * 8,
+        scoreHigh: [300, 500, 700][slot]
+      };
+    }
+
+    function roadGeometry(c, r) {
+      if (c <= 0 || r <= 0 || c >= GRID - 1 || r >= GRID - 1) return false;
+      return (c % 3 === 1) || (r % 3 === 1);
+    }
+
+    function buildBlocked(stage) {
+      const rng = mulberry32(stage * 9973 + 11);
+      const segments = [];
+      for (let i = 0; i < AVENUES.length; i++) {
+        for (let j = 0; j < AVENUES.length - 1; j++) {
+          const row = AVENUES[i];
+          const c0 = AVENUES[j];
+          const c1 = AVENUES[j + 1];
+          const cells = [];
+          for (let c = c0 + 1; c < c1; c++) cells.push([c, row]);
+          segments.push(cells);
+        }
+        for (let j = 0; j < AVENUES.length - 1; j++) {
+          const col = AVENUES[i];
+          const r0 = AVENUES[j];
+          const r1 = AVENUES[j + 1];
+          const cells = [];
+          for (let r = r0 + 1; r < r1; r++) cells.push([col, r]);
+          segments.push(cells);
+        }
+      }
+
+      const want = Math.min(10, 3 + Math.floor((stage - 1) / 2));
+      const blocked = new Set();
+
+      function open(c, r, block) {
+        return roadGeometry(c, r) && !block.has(c + ',' + r);
+      }
+
+      function connected(block) {
+        let total = 0;
+        for (let r = 0; r < GRID; r++) {
+          for (let c = 0; c < GRID; c++) if (open(c, r, block)) total++;
+        }
+        const seen = new Set([CENTER + ',' + CENTER]);
+        const q = [{ c: CENTER, r: CENTER }];
+        let n = 0;
+        while (q.length) {
+          const cur = q.shift();
+          n++;
+          for (const d of DIRS) {
+            const nc = cur.c + d.x;
+            const nr = cur.r + d.y;
+            const k = nc + ',' + nr;
+            if (seen.has(k) || !open(nc, nr, block)) continue;
+            seen.add(k);
+            q.push({ c: nc, r: nr });
+          }
+        }
+        return n === total && total > 0;
+      }
+
+      const pool = shuffle(segments.filter(cells => {
+        return !cells.some(([c, r]) => Math.abs(c - CENTER) + Math.abs(r - CENTER) <= 2);
+      }), rng);
+
+      let closed = 0;
+      for (const cells of pool) {
+        if (closed >= want) break;
+        const trial = new Set(blocked);
+        cells.forEach(([c, r]) => trial.add(c + ',' + r));
+        if (connected(trial)) {
+          cells.forEach(([c, r]) => blocked.add(c + ',' + r));
+          closed++;
+        }
+      }
+      return blocked;
+    }
+
+    function kataToHira(s) {
+      return s.replace(/[\u30a1-\u30f6]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+    }
+
+    function normalize(raw) {
+      let s = (raw || '').normalize('NFKC').trim().toLowerCase();
+      s = kataToHira(s);
+      s = s.replace(/[\s、。！!？?・,…〜~「」『』\-]/g, '');
+      return s;
+    }
+
+    function lastIndexOfRe(text, re) {
+      const r = new RegExp(re.source, 'g');
+      let m;
+      let last = -1;
+      while ((m = r.exec(text))) last = m.index;
+      return last;
+    }
+
+    function findDir(text) {
+      const specs = [
+        ['right', [/右/g, /東/g, /(?:^|[^ぁ-ん])みぎ(?=へ|に|だ|$)/g]],
+        ['left', [/左/g, /西/g, /(?:^|[^ぁ-ん])ひだり(?=へ|に|だ|$)/g]],
+        ['up', [/上/g, /北/g, /(?:^|[^ぁ-ん])うえ(?=へ|に|だ|$)/g]],
+        ['down', [/下/g, /南/g, /(?:^|[^ぁ-ん])した(?=へ|に|だ|$)/g]]
+      ];
+      let best = null;
+      let at = -1;
+      for (const [name, regs] of specs) {
+        for (const re of regs) {
+          const i = lastIndexOfRe(text, re);
+          if (i > at) {
+            at = i;
+            best = name;
+          }
+        }
+      }
+      return best;
+    }
+
+    function findAvenue(text, words, suffixRe) {
+      let index = null;
+      let at = -1;
+      for (let i = 0; i < words.length; i++) {
+        const pos = text.lastIndexOf(words[i]);
+        if (pos > at) {
+          at = pos;
+          index = i;
+        }
+      }
+      const m = suffixRe.exec(text);
+      if (m && m.index >= at) {
+        const n = Number(m[1]) - 1;
+        if (n >= 0 && n < words.length) index = n;
+      }
+      return index;
+    }
+
+    function findSteps(text) {
+      const m = text.match(/([1-9一二三四五六七八九])(?:歩|マス|つ)/);
+      if (!m) return null;
+      const map = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+      return map[m[1]] || Number(m[1]);
+    }
+
+    /** 声でも文字でも同じ入口。意図だけ返す。 */
+    function parseOrder(raw) {
+      const text = normalize(raw);
+      const tasks = [
+        ['hold', ['待て', 'まて', '止まれ', 'とまれ', 'すとっぷ', '動くな', 'そのまま']],
+        ['fill', ['埋め', 'うめ', 'うめて', 'うめろ']],
+        ['pincer', ['挟', 'はさ', 'ぴんさー', '反対側', '向こう側']],
+        ['follow', ['ついて', '付いて', '来い', 'こい', '戻', '助け']],
+        ['dig', ['掘', '堀', 'ほれ', 'ほる', 'とらっぷ']]
+      ];
+      let kind = null;
+      let kindAt = -1;
+      for (const [name, words] of tasks) {
+        for (const w of words) {
+          const pos = text.lastIndexOf(w);
+          if (pos > kindAt) {
+            kindAt = pos;
+            kind = name;
+          }
+        }
+      }
+
+      const dir = findDir(text);
+      const jo = findAvenue(text, JO, /([1-7])条/);
+      const suji = findAvenue(text, SUJI, /([1-7])筋/);
+      const steps = findSteps(text);
+      const there = /そこ|そっち|あそこ|こちら|ここ/.test(text);
+
+      if (!kind) {
+        if (jo != null || suji != null) kind = 'goto';
+        else if (dir || /行け|いけ|進め|すすめ|向か/.test(text)) kind = 'go';
+        else if (/おまかせ|任せ|自由|よろしく/.test(text)) kind = 'auto';
+        else kind = 'unknown';
+      }
+
+      if (there && (kind === 'dig' || kind === 'unknown')) {
+        kind = 'there';
+      } else if (there && kind === 'fill') {
+        kind = 'there';
+      }
+
+      let mode = 'dig';
+      if (kind === 'there' && /埋め|うめ/.test(text)) mode = 'fill';
+
+      if (kind === 'go' && !dir) kind = 'unknown';
+
+      return { kind, dir, jo, suji, steps, mode, there };
+    }
+
+    class Sound {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+
+      init() {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!this.ctx && AC) this.ctx = new AC();
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      }
+
+      play(type) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime;
+        const tone = (freq, dur, gain, wave) => {
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = wave || 'square';
+          o.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(gain, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          o.connect(g);
+          g.connect(this.ctx.destination);
+          o.start(t);
+          o.stop(t + dur);
+        };
+        if (type === 'step') tone(180, 0.03, 0.025, 'square');
+        else if (type === 'dig') tone(320, 0.04, 0.04, 'square');
+        else if (type === 'hole') tone(140, 0.12, 0.06, 'square');
+        else if (type === 'fall') tone(420, 0.22, 0.07, 'sawtooth');
+        else if (type === 'bury') tone(90, 0.18, 0.08, 'square');
+        else if (type === 'break' || type === 'rescue') tone(240, 0.1, 0.05, 'square');
+        else if (type === 'die') tone(520, 0.35, 0.06, 'triangle');
+        else if (type === 'clear') {
+          [523, 659, 784].forEach((f, i) => {
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'square';
+            o.frequency.value = f;
+            g.gain.setValueAtTime(0.04, t + i * 0.09);
+            g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.09 + 0.12);
+            o.connect(g);
+            g.connect(this.ctx.destination);
+            o.start(t + i * 0.09);
+            o.stop(t + i * 0.09 + 0.12);
+          });
+        } else if (type === 'ack') tone(660, 0.06, 0.03, 'square');
+      }
+    }
+
+    class Game {
+      constructor() {
+        this.sound = new Sound();
+        this.canvas = document.getElementById('gameCanvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.keys = {};
+        this.llm = false;
+        this.orderSeq = 0;
+        this.lastCmd = '';
+        this.lastCmdAt = 0;
+        this.time = 0;
+        this.lastSay = -10;
+        this.lastSayText = '';
+        this.bubble = null;
+        this.invuln = 0;
+        this.hitStop = 0;
+        this.score = 0;
+        this.high = 0;
+        try {
+          this.high = parseInt(localStorage.getItem('heian_high_score') || '0', 10) || 0;
+        } catch (e) { /* プライベートモードなど */ }
+        this.stage = 1;
+        this.lives = 3;
+        this.state = 'TITLE';
+        this.shownSec = null;
+        this.fit();
+        this.initStage();
+        this.bind();
+        this.updateHud(true);
+        const heard = document.getElementById('heard');
+        if (heard && !window.isSecureContext) {
+          heard.textContent = 'マイクは localhost で使えます。文字の指令はそのまま使えます。';
+        }
+      }
+
+      fit() {
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        this.dpr = dpr;
+        this.canvas.width = Math.floor(VIEW_W * dpr);
+        this.canvas.height = Math.floor(VIEW_H * dpr);
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      cellX(c) { return MARGIN_L + c * TILE; }
+      cellY(r) { return MARGIN_T + r * TILE; }
+
+      isRoad(c, r) {
+        return roadGeometry(c, r) && !this.blocked.has(c + ',' + r);
+      }
+
+      isOpen(c, r) {
+        return this.isRoad(c, r) && this.holes[r][c].level === 0;
+      }
+
+      makeOfficer(c, r, dir, speed) {
+        return {
+          gx: c, gy: r,
+          x: this.cellX(c), y: this.cellY(r),
+          dir, targetGx: c, targetGy: r,
+          moving: false, speed,
+          digCool: 0, fillCool: 0, trail: [], pause: 0,
+          work: null, path: null
+        };
+      }
+
+      makeOrder(partial) {
+        return Object.assign({
+          kind: 'auto', dir: null, jo: null, suji: null, steps: null,
+          mode: 'dig', anchor: null, dug: 0, autoDug: 0,
+          hole: null, arrived: false
+        }, partial);
+      }
+
+      initStage() {
+        this.tuning = stageTuning(this.stage);
+        this.blocked = buildBlocked(this.stage);
+        this.holes = Array.from({ length: GRID }, () => (
+          Array.from({ length: GRID }, () => ({ level: 0, dugBy: null }))
+        ));
+        this.timeLeft = STAGE_LIMIT;
+        this.panic = false;
+        this.influx = 0;
+        this.spawnAcc = 0;
+        this.clearTimer = 0;
+        this.player = this.makeOfficer(CENTER, CENTER, DIR.right, 118);
+        this.buddy = this.makeOfficer(CENTER + 1, CENTER, DIR.left, 104);
+        this.buddy.order = this.makeOrder({ kind: 'hold' });
+        this.aliens = [];
+        this.effects = [];
+        this.popups = [];
+        this.alienSeq = 1;
+        this.spawnInitial();
+        this.hadAliens = this.aliens.length > 0;
+      }
+
+      spawnInitial() {
+        const rng = mulberry32(this.stage * 4219 + 3);
+        const pts = [];
+        for (const r of AVENUES) {
+          for (const c of AVENUES) {
+            if (Math.abs(c - CENTER) + Math.abs(r - CENTER) <= 3) continue;
+            pts.push({ c, r });
+          }
+        }
+        const spots = shuffle(pts, rng);
+        for (let i = 0; i < this.tuning.aliens; i++) {
+          const p = spots[i % spots.length];
+          this.aliens.push(this.makeAlien(p.c, p.r, this.tuning.alienSpeed, i));
+        }
+      }
+
+      makeAlien(c, r, speed, n) {
+        return {
+          id: this.alienSeq++,
+          gx: c, gy: r,
+          x: this.cellX(c), y: this.cellY(r),
+          dir: DIR.down,
+          targetGx: c, targetGy: r,
+          moving: false,
+          speed,
+          trapped: false,
+          trapLeft: 0,
+          fellAt: 0,
+          color: ALIEN_COLORS[(n || 0) % ALIEN_COLORS.length]
+        };
+      }
+
+      startNewGame() {
+        this.score = 0;
+        this.lives = 3;
+        this.stage = 1;
+        this.invuln = 1.4;
+        this.hitStop = 0;
+        this.state = 'PLAYING';
+        this.initStage();
+        this.buddy.order = this.makeOrder({ kind: 'auto' });
+        this.say('参ります。埋めは拙者が引き受けます', 2);
+        this.updateHud(true);
+      }
+
+      returnToTitle() {
+        this.score = 0;
+        this.lives = 3;
+        this.stage = 1;
+        this.invuln = 0;
+        this.hitStop = 0;
+        this.state = 'TITLE';
+        this.keys = {};
+        this.bubble = null;
+        this.initStage();
+        const reply = document.getElementById('reply');
+        if (reply) reply.textContent = '副使は指令を待っています';
+        this.updateHud(true);
+      }
+
+      nextStage() {
+        this.stage++;
+        this.invuln = 1.4;
+        this.hitStop = 0;
+        this.initStage();
+        this.state = 'PLAYING';
+        this.buddy.order = this.makeOrder({ kind: 'auto' });
+        this.say('第' + this.stage + '面です。気を引き締めて', 2);
+        this.sound.play('clear');
+        this.updateHud(true);
+      }
+
+      startLoop() {
+        this.last = performance.now();
+        const loop = (now) => {
+          const dt = Math.min(0.05, (now - this.last) / 1000);
+          this.last = now;
+          if (!this.paused) this.update(dt);
+          this.render();
+          requestAnimationFrame(loop);
+        };
+        requestAnimationFrame(loop);
+      }
+
+      update(dt) {
+        this.time += dt;
+        if (this.invuln > 0) this.invuln -= dt;
+        this.decayFx(dt);
+
+        if (this.state === 'TITLE') {
+          this.updateAliens(dt);
+          return;
+        }
+        if (this.state === 'GAMEOVER') return;
+        if (this.hitStop > 0) {
+          this.hitStop -= dt;
+          return;
+        }
+        if (this.state === 'STAGE_CLEAR') {
+          this.clearTimer -= dt;
+          if (this.clearTimer <= 0) this.nextStage();
+          return;
+        }
+
+        this.timeLeft -= dt;
+        this.updatePlayer(dt);
+        this.updateBuddy(dt);
+        this.updateAliens(dt);
+        this.checkHits();
+        this.checkInflux(dt);
+        this.checkClear();
+        this.updateHudClock();
+      }
+
+      decayFx(dt) {
+        for (let i = this.effects.length - 1; i >= 0; i--) {
+          this.effects[i].life -= dt;
+          if (this.effects[i].life <= 0) this.effects.splice(i, 1);
+        }
+        for (let i = this.popups.length - 1; i >= 0; i--) {
+          const p = this.popups[i];
+          p.y -= 18 * dt;
+          p.life -= dt;
+          if (p.life <= 0) this.popups.splice(i, 1);
+        }
+      }
+
+      readDir() {
+        if (this.keys.ArrowUp || this.keys.KeyW) return DIR.up;
+        if (this.keys.ArrowDown || this.keys.KeyS) return DIR.down;
+        if (this.keys.ArrowLeft || this.keys.KeyA) return DIR.left;
+        if (this.keys.ArrowRight || this.keys.KeyD) return DIR.right;
+        return null;
+      }
+
+      updatePlayer(dt) {
+        const p = this.player;
+        this.slide(p, dt);
+        if (p.moving) return;
+        const req = this.readDir();
+        if (req) {
+          p.dir = req;
+          const c = p.gx + req.x;
+          const r = p.gy + req.y;
+          if (this.isOpen(c, r)) this.step(p, c, r, true);
+        }
+        if (p.moving) return;
+
+        const digging = (this.keys.KeyZ || this.keys.Space) && !this.keys.KeyX;
+        const filling = this.keys.KeyX && !this.keys.KeyZ && !this.keys.Space;
+        if (digging) {
+          if (p.digCool <= 0) {
+            this.digCell(p.gx + p.dir.x, p.gy + p.dir.y, 'player');
+            p.digCool = DIG_INTERVAL;
+          } else p.digCool -= dt;
+        } else p.digCool = 0;
+
+        if (filling) {
+          if (p.fillCool <= 0) {
+            this.fillCell(p.gx + p.dir.x, p.gy + p.dir.y, 'player');
+            p.fillCool = DIG_INTERVAL;
+          } else p.fillCool -= dt;
+        } else p.fillCool = 0;
+      }
+
+      step(unit, c, r, noise) {
+        const d = DIRS.find(dir => dir.x === Math.sign(c - unit.gx) && dir.y === Math.sign(r - unit.gy));
+        if (d) unit.dir = d;
+        unit.targetGx = c;
+        unit.targetGy = r;
+        unit.moving = true;
+        if (noise) this.sound.play('step');
+      }
+
+      slide(unit, dt) {
+        if (!unit.moving) return;
+        const destX = this.cellX(unit.targetGx);
+        const destY = this.cellY(unit.targetGy);
+        const dx = destX - unit.x;
+        const dy = destY - unit.y;
+        const dist = Math.hypot(dx, dy);
+        const step = unit.speed * dt;
+        if (dist <= step) {
+          unit.x = destX;
+          unit.y = destY;
+          unit.gx = unit.targetGx;
+          unit.gy = unit.targetGy;
+          unit.moving = false;
+          if (unit.trail) {
+            unit.trail.push(unit.gx + ',' + unit.gy);
+            if (unit.trail.length > 8) unit.trail.shift();
+            if (unit.trail.length >= 6) {
+              const uniq = new Set(unit.trail.slice(-6));
+              const hot = unit === this.buddy && this.alienDist(unit.gx, unit.gy) <= 3;
+              if (uniq.size <= 2 && !hot) {
+                unit.pause = 0.25;
+                unit.trail = [];
+                unit.path = null;
+              }
+            }
+          }
+        } else {
+          unit.x += (dx / dist) * step;
+          unit.y += (dy / dist) * step;
+        }
+      }
+
+      updateBuddy(dt) {
+        const b = this.buddy;
+        this.slide(b, dt);
+        if (b.moving) return;
+        const burying = this.committedFill(b);
+        const threat = this.threatAlien(b.gx, b.gy);
+        if (threat && !burying) {
+          b.work = null;
+          b.path = null;
+          b.pause = 0;
+          b.trail = [];
+          const away = this.fleeStep(b);
+          if (away) {
+            this.say('下がります', 1);
+            this.step(b, away.c, away.r, false);
+          }
+          return;
+        }
+        if (b.pause > 0) {
+          b.pause -= dt;
+          return;
+        }
+        if (b.gx === this.player.gx && b.gy === this.player.gy) {
+          const side = this.openNeighbor(b.gx, b.gy);
+          if (side) {
+            this.step(b, side.c, side.r, false);
+            return;
+          }
+        }
+        if (b.work) {
+          this.advanceWork(b, dt);
+          return;
+        }
+        this.decide(b);
+        if (b.work && !b.moving) this.advanceWork(b, dt);
+      }
+
+      committedFill(b) {
+        if (!b.work || b.work.mode !== 'fill') return false;
+        return this.aliens.some(a => a.trapped && a.gx === b.work.c && a.gy === b.work.r);
+      }
+
+      alienDist(c, r) {
+        let best = 99;
+        for (const a of this.aliens) {
+          if (a.trapped) continue;
+          const d = Math.abs(a.gx - c) + Math.abs(a.gy - r);
+          if (d < best) best = d;
+        }
+        return best;
+      }
+
+      threatAlien(c, r) {
+        let best = null;
+        let bestD = 99;
+        for (const a of this.aliens) {
+          if (a.trapped) continue;
+          const dx = a.gx - c;
+          const dy = a.gy - r;
+          const d = Math.abs(dx) + Math.abs(dy);
+          if (d === 0 || d > 2 || d >= bestD) continue;
+          if (d === 2) {
+            if (dx !== 0 && dy !== 0) continue;
+            const mx = c + Math.sign(dx);
+            const my = r + Math.sign(dy);
+            if (!this.isRoad(mx, my)) continue;
+            if (this.gapIsCovered(mx, my)) continue;
+            const closing = a.dir.x === Math.sign(c - a.gx) && a.dir.y === Math.sign(r - a.gy);
+            if (!closing) continue;
+          }
+          best = a;
+          bestD = d;
+        }
+        return best;
+      }
+
+      gapIsCovered(c, r) {
+        const level = this.holes[r][c].level;
+        if (level > 0) return true;
+        const b = this.buddy;
+        if (!b) return false;
+        if (b.work && b.work.c === c && b.work.r === r) return true;
+        const o = b.order;
+        return !!(o && o.hole && o.hole.c === c && o.hole.r === r);
+      }
+
+      fleeStep(b) {
+        return this.fleeSearch(b, true) || this.fleeSearch(b, false);
+      }
+
+      fleeSearch(b, strict) {
+        const threat = this.threatAlien(b.gx, b.gy) || this.nearestFreeAlien(b.gx, b.gy);
+        let best = null;
+        let bestScore = -Infinity;
+        const q = [{ c: b.gx, r: b.gy, first: null, dist: 0 }];
+        const seen = new Set([b.gx + ',' + b.gy]);
+        while (q.length) {
+          const cur = q.shift();
+          if (cur.first) {
+            const gap = this.alienDist(cur.c, cur.r);
+            let score = gap * 10 - cur.dist;
+            if (threat) score += Math.abs(cur.c - threat.gx) + Math.abs(cur.r - threat.gy);
+            if ((cur.c - b.gx) * b.dir.x + (cur.r - b.gy) * b.dir.y > 0) score += 2;
+            if (cur.c === this.player.gx && cur.r === this.player.gy) score -= 6;
+            if (score > bestScore) {
+              bestScore = score;
+              best = cur.first;
+            }
+          }
+          if (cur.dist >= 4) continue;
+          for (const d of DIRS) {
+            const nc = cur.c + d.x;
+            const nr = cur.r + d.y;
+            const k = nc + ',' + nr;
+            if (seen.has(k) || !this.isOpen(nc, nr)) continue;
+            const gap = this.alienDist(nc, nr);
+            if (gap <= 0) continue;
+            if (strict && gap <= 1) continue;
+            seen.add(k);
+            q.push({
+              c: nc,
+              r: nr,
+              first: cur.first || { c: nc, r: nr },
+              dist: cur.dist + 1
+            });
+          }
+        }
+        return best;
+      }
+
+      openNeighbor(c, r) {
+        for (const d of DIRS) {
+          if (this.isOpen(c + d.x, r + d.y)) return { c: c + d.x, r: r + d.y };
+        }
+        return null;
+      }
+
+      decide(b) {
+        const o = b.order;
+        if (!o) return;
+        if (o.kind === 'hold') return this.decideHold(b);
+        if (o.kind === 'follow') return this.decideFollow(b, 3);
+        if (o.kind === 'go') return this.decideGo(b);
+        if (o.kind === 'goto') return this.decideGoto(b);
+        if (o.kind === 'fill') return this.decideFill(b);
+        if (o.kind === 'dig' || (o.kind === 'there' && o.mode === 'dig')) return this.decideDig(b);
+        if (o.kind === 'there' && o.mode === 'fill') return this.decideThereFill(b);
+        if (o.kind === 'pincer') return this.decidePincer(b);
+        return this.decideAuto(b);
+      }
+
+      decideHold(b) {
+        const c = b.gx + b.dir.x;
+        const r = b.gy + b.dir.y;
+        if (this.isRoad(c, r) && this.aliens.some(a => a.trapped && a.gx === c && a.gy === r)) {
+          this.beginWork(b, c, r, 'fill');
+        }
+      }
+
+      decideFollow(b, near) {
+        const goal = (c, r) => c === this.player.gx && r === this.player.gy;
+        let path = this.pathTo(b.gx, b.gy, goal, null, true);
+        if (!path) path = this.pathTo(b.gx, b.gy, goal, null, false);
+        if (!path) return;
+        b.path = path;
+        if (path.length <= near) return;
+        const next = path[1];
+        if (next.c === this.player.gx && next.r === this.player.gy && path.length <= near + 1) return;
+        if (this.alienDist(next.c, next.r) <= 1) return;
+        if (this.isOpen(next.c, next.r)) this.step(b, next.c, next.r, false);
+      }
+
+      decideGo(b) {
+        const o = b.order;
+        if (o.steps === 0) {
+          o.kind = 'hold';
+          this.say('参り着きました', 2);
+          return;
+        }
+        const d = o.dir || b.dir;
+        const c = b.gx + d.x;
+        const r = b.gy + d.y;
+        if (this.alienDist(c, r) <= 1) return;
+        if (!this.isOpen(c, r)) {
+          o.kind = 'hold';
+          this.say('これ以上は行けませぬ', 2);
+          return;
+        }
+        this.step(b, c, r, false);
+        if (o.steps != null) o.steps -= 1;
+      }
+
+      decideGoto(b) {
+        const o = b.order;
+        const goal = this.gotoCell(b);
+        if (!goal) {
+          o.kind = 'hold';
+          this.say('その大路は閉ざされております', 2);
+          return;
+        }
+        if (b.gx === goal.c && b.gy === goal.r) {
+          o.kind = 'hold';
+          this.say(this.placeName(goal.c, goal.r) + 'に着きました', 2);
+          return;
+        }
+        this.walkToward(b, goal.c, goal.r, null);
+      }
+
+      gotoCell(b) {
+        const o = b.order;
+        if (o.jo != null && o.suji != null) {
+          const c = AVENUES[o.suji];
+          const r = AVENUES[o.jo];
+          if (this.isRoad(c, r)) return { c, r };
+          return null;
+        }
+        let best = null;
+        let bestD = Infinity;
+        for (let r = 0; r < GRID; r++) {
+          for (let c = 0; c < GRID; c++) {
+            if (!this.isRoad(c, r)) continue;
+            if (o.jo != null && r !== AVENUES[o.jo]) continue;
+            if (o.suji != null && c !== AVENUES[o.suji]) continue;
+            const d = Math.abs(c - b.gx) + Math.abs(r - b.gy);
+            if (d < bestD) {
+              bestD = d;
+              best = { c, r };
+            }
+          }
+        }
+        return best;
+      }
+
+      decideFill(b) {
+        const trapped = this.urgentTrapped();
+        if (trapped) {
+          this.beginWork(b, trapped.gx, trapped.gy, 'fill');
+          return;
+        }
+        const focus = this.fillCampFocus();
+        if (!focus) {
+          this.decideFollow(b, 4);
+          return;
+        }
+        const dist = Math.abs(b.gx - focus.c) + Math.abs(b.gy - focus.r);
+        if (dist === 2) return;
+        const camp = this.campCell(b, focus.c, focus.r);
+        if (!camp) return;
+        if (camp.c === b.gx && camp.r === b.gy) return;
+        this.walkToward(b, camp.c, camp.r, null);
+      }
+
+      fillCampFocus() {
+        const p = this.player;
+        const fc = p.gx + p.dir.x;
+        const fr = p.gy + p.dir.y;
+        if (this.isRoad(fc, fr) && this.holes[fr][fc].level > 0) return { c: fc, r: fr };
+        let best = null;
+        let bestD = Infinity;
+        for (let r = 0; r < GRID; r++) {
+          for (let c = 0; c < GRID; c++) {
+            if (this.holes[r][c].level < HOLE_MAX) continue;
+            const d = Math.abs(c - this.buddy.gx) + Math.abs(r - this.buddy.gy);
+            if (d < bestD) {
+              bestD = d;
+              best = { c, r };
+            }
+          }
+        }
+        return best;
+      }
+
+      campCell(b, c, r) {
+        let best = null;
+        let bestPath = Infinity;
+        for (let rr = 0; rr < GRID; rr++) {
+          for (let cc = 0; cc < GRID; cc++) {
+            if (!this.isOpen(cc, rr)) continue;
+            const md = Math.abs(cc - c) + Math.abs(rr - r);
+            if (md !== 2) continue;
+            const path = this.pathTo(b.gx, b.gy, (x, y) => x === cc && y === rr, null);
+            if (path && path.length < bestPath) {
+              bestPath = path.length;
+              best = { c: cc, r: rr };
+            }
+          }
+        }
+        return best;
+      }
+
+      decideThereFill(b) {
+        const a = b.order.anchor;
+        if (!a || !this.isRoad(a.c, a.r) || this.holes[a.r][a.c].level <= 0) {
+          b.order.kind = 'hold';
+          this.say('そこに穴はありませぬ', 2);
+          return;
+        }
+        this.beginWork(b, a.c, a.r, 'fill');
+      }
+
+      decideDig(b) {
+        const o = b.order;
+        const limit = (o.kind === 'there' || o.dir || o.jo != null || o.suji != null) ? 1 : 3;
+        if (o.dug >= limit) {
+          o.kind = 'hold';
+          this.say('用意ができました', 2);
+          return;
+        }
+        if (o.kind === 'there' && o.anchor) {
+          const a = o.anchor;
+          if (!this.isRoad(a.c, a.r)) {
+            o.kind = 'hold';
+            this.say('そこは街路ではありませぬ', 2);
+            return;
+          }
+          if (this.holes[a.r][a.c].level >= HOLE_MAX) {
+            o.kind = 'hold';
+            this.say('すでに穴でございます', 2);
+            return;
+          }
+          this.beginWork(b, a.c, a.r, 'dig');
+          return;
+        }
+        if (o.hole && this.isRoad(o.hole.c, o.hole.r) && this.holes[o.hole.r][o.hole.c].level < HOLE_MAX) {
+          const occupied = this.aliens.some(a => !a.trapped && a.gx === o.hole.c && a.gy === o.hole.r);
+          if (!occupied) {
+            this.beginWork(b, o.hole.c, o.hole.r, 'dig');
+            return;
+          }
+          o.hole = null;
+        }
+        const target = this.pickDigTarget(b);
+        if (!target) {
+          if (this.pickDigTarget(b, true)) {
+            this.decideFollow(b, 3);
+            return;
+          }
+          o.kind = 'hold';
+          this.say('掘れる街路がございませぬ', 2);
+          return;
+        }
+        o.hole = { c: target.c, r: target.r };
+        this.beginWork(b, target.c, target.r, 'dig');
+      }
+
+      pickDigTarget(b, relaxed) {
+        const o = b.order;
+        const directed = !!(o.dir || o.jo != null || o.suji != null);
+        const maxLen = directed ? 24 : 4;
+        let best = null;
+        let bestS = -Infinity;
+        for (let r = 0; r < GRID; r++) {
+          for (let c = 0; c < GRID; c++) {
+            if (!this.isRoad(c, r) || this.holes[r][c].level > 0) continue;
+            if ((c === b.gx && r === b.gy) || (c === this.player.gx && r === this.player.gy)) continue;
+            if (o.jo != null && o.suji != null) {
+              if (c !== AVENUES[o.suji] || r !== AVENUES[o.jo]) continue;
+            } else if (o.jo != null && r !== AVENUES[o.jo]) continue;
+            else if (o.suji != null && c !== AVENUES[o.suji]) continue;
+            if (o.dir) {
+              if (o.dir.x === 1 && c <= b.gx) continue;
+              if (o.dir.x === -1 && c >= b.gx) continue;
+              if (o.dir.y === 1 && r <= b.gy) continue;
+              if (o.dir.y === -1 && r >= b.gy) continue;
+            }
+            if (!relaxed && this.alienDist(c, r) <= 1) continue;
+            const stand = this.safeStand(b, c, r, relaxed);
+            if (!stand || stand.len > maxLen) continue;
+            if (!relaxed && this.alienDist(stand.c, stand.r) <= 1) continue;
+            const s = this.digScore(b, c, r, stand.len);
+            if (s > bestS) {
+              bestS = s;
+              best = { c, r };
+            }
+          }
+        }
+        return best;
+      }
+
+      digScore(b, c, r, pathLen) {
+        let s = 40 - pathLen * 8;
+        s -= Math.abs(c - b.gx) + Math.abs(r - b.gy);
+        if (c === b.gx + b.dir.x && r === b.gy + b.dir.y) s += 30;
+        const pc = this.player.gx + this.player.dir.x;
+        const pr = this.player.gy + this.player.dir.y;
+        if (c === pc && r === pr) s += 24;
+        else s -= (Math.abs(c - pc) + Math.abs(r - pr)) * 2;
+        return s;
+      }
+
+      nearestFreeAlien(c, r) {
+        let best = null;
+        let bestD = Infinity;
+        for (const a of this.aliens) {
+          if (a.trapped) continue;
+          const d = Math.abs(a.gx - c) + Math.abs(a.gy - r);
+          if (d < bestD) {
+            bestD = d;
+            best = a;
+          }
+        }
+        return best;
+      }
+
+      standCell(b, c, r) {
+        return this.safeStand(b, c, r, true);
+      }
+
+      safeStand(b, c, r, relaxed) {
+        let best = null;
+        let bestLen = Infinity;
+        for (const d of DIRS) {
+          const sc = c + d.x;
+          const sr = r + d.y;
+          if (!this.isOpen(sc, sr) && !(sc === b.gx && sr === b.gy)) continue;
+          if (sc === b.gx && sr === b.gy) return { c: sc, r: sr, len: 0 };
+          if (!relaxed && this.alienDist(sc, sr) <= 1) continue;
+          const path = this.pathTo(b.gx, b.gy, (x, y) => x === sc && y === sr, { c, r }, !relaxed);
+          if (path && path.length < bestLen) {
+            bestLen = path.length;
+            best = { c: sc, r: sr, len: path.length };
+          }
+        }
+        return best;
+      }
+
+      beginWork(b, c, r, mode) {
+        const careful = mode === 'dig';
+        if (Math.abs(b.gx - c) + Math.abs(b.gy - r) === 1) {
+          if (careful && this.alienDist(b.gx, b.gy) <= 1) return;
+          this.face(b, c, r);
+          b.work = { c, r, mode, acc: DIG_INTERVAL };
+          b.path = [{ c: b.gx, r: b.gy }, { c, r }];
+          return;
+        }
+        const stand = careful ? this.safeStand(b, c, r, false) : this.standCell(b, c, r);
+        if (!stand) {
+          if (!careful) this.say('そこへは行けませぬ', 1);
+          return;
+        }
+        this.walkToward(b, stand.c, stand.r, { c, r }, careful);
+      }
+
+      walkToward(b, c, r, block, careful) {
+        if (b.gx === c && b.gy === r) return true;
+        const goal = (x, y) => x === c && y === r;
+        let path = this.pathTo(b.gx, b.gy, goal, block, true);
+        if (!path && !careful) path = this.pathTo(b.gx, b.gy, goal, block, false);
+        b.path = path;
+        if (!path || path.length < 2) return false;
+        const next = path[1];
+        if (!this.isOpen(next.c, next.r)) return false;
+        if (careful && this.alienDist(next.c, next.r) <= 1) return false;
+        this.step(b, next.c, next.r, false);
+        return true;
+      }
+
+      face(unit, c, r) {
+        const d = DIRS.find(dir => dir.x === Math.sign(c - unit.gx) && dir.y === Math.sign(r - unit.gy));
+        if (d && (d.x !== 0 || d.y !== 0)) unit.dir = d;
+      }
+
+      advanceWork(b, dt) {
+        const w = b.work;
+        if (!w) return;
+        if (Math.abs(b.gx - w.c) + Math.abs(b.gy - w.r) !== 1 || !this.isRoad(w.c, w.r)) {
+          b.work = null;
+          return;
+        }
+        this.face(b, w.c, w.r);
+        w.acc += dt;
+        if (w.acc < DIG_INTERVAL) return;
+        w.acc = 0;
+        if (w.mode === 'dig') {
+          const res = this.digCell(w.c, w.r, 'buddy');
+          if (res === 'complete') {
+            b.order.dug += 1;
+            if (b.order.kind === 'auto') b.order.autoDug += 1;
+            b.work = null;
+            const name = this.placeName(w.c, w.r);
+            this.say((name ? name + 'に' : '') + '仕込みました', 0);
+          } else if (res === 'no') {
+            b.work = null;
+          }
+        } else {
+          const res = this.fillCell(w.c, w.r, 'buddy');
+          if (res === 'buried' || res === 'no' || this.holes[w.r][w.c].level === 0) {
+            b.work = null;
+          }
+        }
+      }
+
+      decidePincer(b) {
+        const o = b.order;
+        if (o.hole && this.isRoad(o.hole.c, o.hole.r)) {
+          const occupied = this.aliens.some(a => !a.trapped && a.gx === o.hole.c && a.gy === o.hole.r);
+          if (!occupied) {
+            const h = this.holes[o.hole.r][o.hole.c];
+            const trapped = this.aliens.some(a => a.trapped && a.gx === o.hole.c && a.gy === o.hole.r);
+            if (trapped) {
+              this.beginWork(b, o.hole.c, o.hole.r, 'fill');
+              return;
+            }
+            if (h.level >= HOLE_MAX) {
+              const dist = Math.abs(b.gx - o.hole.c) + Math.abs(b.gy - o.hole.r);
+              if (dist <= 2 && this.onFarSide(b.gx, b.gy, o.hole)) return;
+              const camp = this.farCamp(b, o.hole);
+              if (camp && (camp.c !== b.gx || camp.r !== b.gy)) this.walkToward(b, camp.c, camp.r, null, true);
+              return;
+            }
+            this.beginWork(b, o.hole.c, o.hole.r, 'dig');
+            return;
+          }
+          o.hole = null;
+        }
+        const cell = this.pickPincerCell();
+        if (!cell) {
+          this.decideFollow(b, 3);
+          return;
+        }
+        o.hole = cell;
+        this.beginWork(b, cell.c, cell.r, 'dig');
+      }
+
+      onFarSide(c, r, hole) {
+        const holeD = Math.abs(this.player.gx - hole.c) + Math.abs(this.player.gy - hole.r);
+        const here = Math.abs(this.player.gx - c) + Math.abs(this.player.gy - r);
+        return here >= holeD;
+      }
+
+      farCamp(b, hole) {
+        let best = null;
+        let bestLen = Infinity;
+        for (const d of DIRS) {
+          const c = hole.c + d.x;
+          const r = hole.r + d.y;
+          if (!this.isOpen(c, r) && !(c === b.gx && r === b.gy)) continue;
+          if (!this.onFarSide(c, r, hole)) continue;
+          if (this.alienDist(c, r) <= 1 && !(c === b.gx && r === b.gy)) continue;
+          if (c === b.gx && r === b.gy) return { c, r };
+          const path = this.pathTo(b.gx, b.gy, (x, y) => x === c && y === r, null, true);
+          if (path && path.length < bestLen) {
+            bestLen = path.length;
+            best = { c, r };
+          }
+        }
+        return best;
+      }
+
+      pincerAlien() {
+        const p = this.player;
+        let best = null;
+        let bestS = Infinity;
+        for (const a of this.aliens) {
+          if (a.trapped) continue;
+          const dx = a.gx - p.gx;
+          const dy = a.gy - p.gy;
+          const d = Math.abs(dx) + Math.abs(dy);
+          if (d === 0 || d > 6) continue;
+          const facing = dx * p.dir.x + dy * p.dir.y > 0 ? 0 : 3;
+          const s = d + facing;
+          if (s < bestS) {
+            bestS = s;
+            best = a;
+          }
+        }
+        return best;
+      }
+
+      pickPincerCell() {
+        const alien = this.pincerAlien();
+        if (!alien) return null;
+        const p = this.player;
+        const awayX = Math.sign(alien.gx - p.gx);
+        const awayY = Math.sign(alien.gy - p.gy);
+        const opts = [];
+        if (awayX) opts.push({ c: alien.gx + awayX, r: alien.gy });
+        if (awayY) opts.push({ c: alien.gx, r: alien.gy + awayY });
+        if (awayX && !awayY) opts.push({ c: alien.gx + awayX * 2, r: alien.gy });
+        if (awayY && !awayX) opts.push({ c: alien.gx, r: alien.gy + awayY * 2 });
+        let best = null;
+        let bestS = -Infinity;
+        const seen = new Set();
+        const alienD = Math.abs(alien.gx - p.gx) + Math.abs(alien.gy - p.gy);
+        for (const o of opts) {
+          const k = o.c + ',' + o.r;
+          if (seen.has(k)) continue;
+          seen.add(k);
+          if (!this.isRoad(o.c, o.r) || this.holes[o.r][o.c].level > 0) continue;
+          const beyond = Math.abs(o.c - p.gx) + Math.abs(o.r - p.gy);
+          if (beyond <= alienD) continue;
+          const stand = this.safeStand(this.buddy, o.c, o.r, false);
+          if (!stand || stand.len > 16) continue;
+          if (!this.onFarSide(stand.c, stand.r, o)) continue;
+          const gap = Math.abs(o.c - alien.gx) + Math.abs(o.r - alien.gy);
+          const s = 20 - stand.len * 2 - Math.abs(gap - 1) * 3;
+          if (s > bestS) {
+            bestS = s;
+            best = o;
+          }
+        }
+        return best;
+      }
+
+      decideAuto(b) {
+        const trapped = this.urgentTrapped();
+        if (trapped) {
+          const buddyLen = this.lenToStand(b, trapped.gx, trapped.gy);
+          const playerLen = this.lenToStand(this.player, trapped.gx, trapped.gy);
+          if (buddyLen != null && (playerLen == null || buddyLen <= playerLen || trapped.trapLeft < 5)) {
+            this.beginWork(b, trapped.gx, trapped.gy, 'fill');
+            return;
+          }
+        }
+        this.decideFollow(b, 3);
+      }
+
+      lenToStand(unit, c, r) {
+        const stand = this.standCell(unit, c, r);
+        return stand ? stand.len : null;
+      }
+
+      urgentTrapped() {
+        let best = null;
+        for (const a of this.aliens) {
+          if (!a.trapped) continue;
+          if (!best || a.trapLeft < best.trapLeft) best = a;
+        }
+        return best;
+      }
+
+      pathTo(sc, sr, isGoal, block, avoidDanger) {
+        if (isGoal(sc, sr)) return [{ c: sc, r: sr }];
+        const prev = new Map();
+        const startK = sc + ',' + sr;
+        prev.set(startK, '');
+        const q = [{ c: sc, r: sr }];
+        while (q.length) {
+          const cur = q.shift();
+          for (const d of DIRS) {
+            const nc = cur.c + d.x;
+            const nr = cur.r + d.y;
+            const k = nc + ',' + nr;
+            if (prev.has(k)) continue;
+            if (block && block.c === nc && block.r === nr) continue;
+            if (!this.isOpen(nc, nr)) continue;
+            if (avoidDanger && this.alienDist(nc, nr) <= 1) continue;
+            prev.set(k, cur.c + ',' + cur.r);
+            if (isGoal(nc, nr)) {
+              const path = [{ c: nc, r: nr }];
+              let pk = cur.c + ',' + cur.r;
+              while (pk) {
+                const parts = pk.split(',');
+                path.push({ c: Number(parts[0]), r: Number(parts[1]) });
+                pk = prev.get(pk);
+              }
+              path.reverse();
+              return path;
+            }
+            q.push({ c: nc, r: nr });
+          }
+        }
+        return null;
+      }
+
+      roadsConnected() {
+        let total = 0;
+        for (let r = 0; r < GRID; r++) {
+          for (let c = 0; c < GRID; c++) if (this.isRoad(c, r)) total++;
+        }
+        const seen = new Set([CENTER + ',' + CENTER]);
+        const q = [{ c: CENTER, r: CENTER }];
+        let n = 0;
+        while (q.length) {
+          const cur = q.shift();
+          n++;
+          for (const d of DIRS) {
+            const nc = cur.c + d.x;
+            const nr = cur.r + d.y;
+            const k = nc + ',' + nr;
+            if (seen.has(k) || !this.isRoad(nc, nr)) continue;
+            seen.add(k);
+            q.push({ c: nc, r: nr });
+          }
+        }
+        return n === total;
+      }
+
+      digCell(c, r, who) {
+        if (!this.isRoad(c, r)) return 'no';
+        const h = this.holes[r][c];
+        if (h.level >= HOLE_MAX) return 'no';
+        h.level += 1;
+        if (!h.dugBy) h.dugBy = who;
+        this.spark(c, r, '#e2b657');
+        if (h.level >= HOLE_MAX) {
+          this.sound.play('hole');
+          return 'complete';
+        }
+        this.sound.play('dig');
+        return 'ok';
+      }
+
+      fillCell(c, r, who) {
+        if (!this.isRoad(c, r)) return 'no';
+        const h = this.holes[r][c];
+        if (h.level <= 0) return 'no';
+        h.level -= 1;
+        this.spark(c, r, '#d8c49a');
+        if (h.level > 0) {
+          this.sound.play('dig');
+          return 'ok';
+        }
+        const dugBy = h.dugBy;
+        h.dugBy = null;
+        const victim = this.aliens.find(a => a.trapped && a.gx === c && a.gy === r);
+        if (victim) {
+          this.bury(victim, who, dugBy, c, r);
+          return 'buried';
+        }
+        return 'ok';
+      }
+
+      bury(alien, who, dugBy, c, r) {
+        const elapsed = Math.max(0, this.time - alien.fellAt);
+        const high = this.tuning.scoreHigh;
+        let pts = elapsed < 2.5 ? high : elapsed < 5.5 ? high - 100 : high - 200;
+        const coop = !!(dugBy && dugBy !== who);
+        if (coop) pts += 200;
+        this.aliens = this.aliens.filter(a => a !== alien);
+        this.score += pts;
+        if (this.score > this.high) {
+          this.high = this.score;
+          try { localStorage.setItem('heian_high_score', String(this.high)); } catch (e) {}
+        }
+        this.popups.push({
+          text: '+' + pts + (coop ? ' 連携' : ''),
+          x: this.cellX(c) + TILE / 2,
+          y: this.cellY(r),
+          life: 0.9
+        });
+        this.sound.play('bury');
+        this.updateHud(true);
+        if (coop) this.say('連携、決まりました', 1);
+        else if (who === 'buddy') this.say('埋めました', 0);
+      }
+
+      spark(c, r, color) {
+        const x = this.cellX(c) + TILE / 2;
+        const y = this.cellY(r) + TILE / 2;
+        for (let i = 0; i < 3; i++) {
+          this.effects.push({
+            kind: 'spark',
+            x, y,
+            vx: (Math.random() - 0.5) * 30,
+            vy: (Math.random() - 0.5) * 30,
+            color,
+            life: 0.25,
+            max: 0.25
+          });
+        }
+      }
+
+      updateAliens(dt) {
+        for (const a of this.aliens) {
+          if (a.trapped) {
+            a.trapLeft -= dt;
+            if (a.trapLeft <= 0) this.alienEscape(a);
+            continue;
+          }
+          this.slide(a, dt);
+          if (a.moving || a.trapped) continue;
+          this.resolveAlienEntry(a);
+          if (a.trapped) continue;
+          this.pickAlienDir(a);
+        }
+      }
+
+      pickAlienDir(a) {
+        const options = DIRS.filter(d => this.isRoad(a.gx + d.x, a.gy + d.y));
+        if (!options.length) return;
+        const straight = options.find(d => d.x === a.dir.x && d.y === a.dir.y);
+        const notBack = options.filter(d => d.x !== -a.dir.x || d.y !== -a.dir.y);
+        let choice = null;
+        if (straight && Math.random() < 0.72) choice = straight;
+        else if (notBack.length) choice = notBack[Math.floor(Math.random() * notBack.length)];
+        else choice = options[Math.floor(Math.random() * options.length)];
+        a.dir = choice;
+        a.targetGx = a.gx + choice.x;
+        a.targetGy = a.gy + choice.y;
+        a.moving = true;
+      }
+
+      resolveAlienEntry(a) {
+        if (!this.isRoad(a.gx, a.gy)) return;
+        const h = this.holes[a.gy][a.gx];
+        if (h.level >= HOLE_MAX) {
+          const victim = this.aliens.find(o => o !== a && o.trapped && o.gx === a.gx && o.gy === a.gy);
+          if (victim) {
+            victim.trapped = false;
+            victim.trapLeft = 0;
+            h.level = 0;
+            h.dugBy = null;
+            this.sound.play('rescue');
+            this.say('救出されてしまいました', 1);
+            return;
+          }
+          a.trapped = true;
+          a.moving = false;
+          a.trapLeft = TRAP_TIME;
+          a.fellAt = this.time;
+          this.sound.play('fall');
+          if (h.dugBy === 'buddy' && this.buddy.order && this.buddy.order.kind === 'dig') {
+            this.say('落ちました。埋めをお願いします', 1);
+          }
+          return;
+        }
+        if (h.level > 0) {
+          h.level = 0;
+          h.dugBy = null;
+          this.sound.play('break');
+          if (this.buddy.work && this.buddy.work.c === a.gx && this.buddy.work.r === a.gy) {
+            this.buddy.work = null;
+            this.say('穴を壊されました', 1);
+          }
+        }
+      }
+
+      alienEscape(a) {
+        a.trapped = false;
+        a.trapLeft = 0;
+        if (this.isRoad(a.gx, a.gy)) {
+          this.holes[a.gy][a.gx].level = 0;
+          this.holes[a.gy][a.gx].dugBy = null;
+        }
+        this.sound.play('break');
+        this.say('這い出されました', 1);
+      }
+
+      checkHits() {
+        if (this.invuln > 0 || this.state !== 'PLAYING') return;
+        const units = [this.player, this.buddy];
+        for (const unit of units) {
+          const ux = unit.x + TILE / 2;
+          const uy = unit.y + TILE / 2;
+          for (const a of this.aliens) {
+            if (a.trapped) continue;
+            const dist = Math.hypot(ux - (a.x + TILE / 2), uy - (a.y + TILE / 2));
+            if (dist < TILE * 0.62) {
+              this.caught(unit);
+              return;
+            }
+          }
+        }
+      }
+
+      caught(unit) {
+        this.effects.push({
+          kind: 'angel',
+          x: unit.x + TILE / 2,
+          y: unit.y + TILE / 2,
+          life: 1.15,
+          max: 1.15
+        });
+        this.sound.play('die');
+        this.lives -= 1;
+        this.updateHud(true);
+        if (this.lives <= 0) {
+          this.returnToTitle();
+          return;
+        }
+        this.say(unit === this.buddy ? '副使がやられました' : 'やられました。立て直します', 2);
+        this.placeOfficers();
+        this.invuln = 2.4;
+        this.hitStop = 0.35;
+      }
+
+      placeOfficers() {
+        const spots = [];
+        const q = [{ c: CENTER, r: CENTER }];
+        const seen = new Set([CENTER + ',' + CENTER]);
+        while (q.length && spots.length < 2) {
+          const cur = q.shift();
+          const alienNear = this.aliens.some(a => !a.trapped && Math.abs(a.gx - cur.c) + Math.abs(a.gy - cur.r) <= 1);
+          if (this.isOpen(cur.c, cur.r) && !alienNear) spots.push(cur);
+          for (const d of DIRS) {
+            const nc = cur.c + d.x;
+            const nr = cur.r + d.y;
+            const k = nc + ',' + nr;
+            if (seen.has(k) || !this.isRoad(nc, nr)) continue;
+            seen.add(k);
+            q.push({ c: nc, r: nr });
+          }
+        }
+        const a = spots[0] || { c: CENTER, r: CENTER };
+        const b = spots[1] || { c: CENTER + 1, r: CENTER };
+        this.put(this.player, a.c, a.r);
+        this.put(this.buddy, b.c, b.r);
+        this.buddy.work = null;
+        this.buddy.path = null;
+      }
+
+      put(unit, c, r) {
+        unit.gx = c;
+        unit.gy = r;
+        unit.targetGx = c;
+        unit.targetGy = r;
+        unit.x = this.cellX(c);
+        unit.y = this.cellY(r);
+        unit.moving = false;
+      }
+
+      checkInflux(dt) {
+        if (!this.panic && this.timeLeft <= 0 && this.state === 'PLAYING') {
+          this.panic = true;
+          this.influx = Math.max(0, 16 - this.aliens.length);
+          this.aliens.forEach(a => { a.speed = PANIC_SPEED; });
+          this.say('時が満ちました。増えております', 2);
+          this.updateHudClock();
+        }
+        if (this.influx > 0) {
+          this.spawnAcc += dt;
+          if (this.spawnAcc >= 0.4) {
+            this.spawnAcc = 0;
+            this.influx -= 1;
+            const spot = this.panicSpot();
+            if (spot) this.aliens.push(this.makeAlien(spot.c, spot.r, PANIC_SPEED, this.aliens.length));
+          }
+        }
+      }
+
+      panicSpot() {
+        const pts = [];
+        for (const r of AVENUES) {
+          for (const c of AVENUES) {
+            if (!this.isRoad(c, r)) continue;
+            if (this.holes[r][c].level >= HOLE_MAX) continue;
+            const busy = this.aliens.some(a => a.gx === c && a.gy === r);
+            if (busy) continue;
+            if (c === this.player.gx && r === this.player.gy) continue;
+            pts.push({ c, r });
+          }
+        }
+        if (!pts.length) return null;
+        return pts[Math.floor(Math.random() * pts.length)];
+      }
+
+      checkClear() {
+        if (this.state !== 'PLAYING') return;
+        if (this.hadAliens && this.aliens.length === 0 && this.influx <= 0) {
+          this.hadAliens = false;
+          this.state = 'STAGE_CLEAR';
+          this.clearTimer = 2.2;
+          this.say('この界隈は静まりました', 2);
+        }
+      }
+
+      placeName(c, r) {
+        const ji = AVENUES.indexOf(r);
+        const si = AVENUES.indexOf(c);
+        if (ji >= 0 && si >= 0) return JO[ji] + SUJI[si];
+        if (ji >= 0) return JO[ji];
+        if (si >= 0) return SUJI[si];
+        return '';
+      }
+
+      acknowledge(p) {
+        const dname = p.dir ? DIR[p.dir].name : '';
+        if (p.kind === 'hold') return 'ここで待ちます';
+        if (p.kind === 'follow') return 'お側へ参ります';
+        if (p.kind === 'fill') return '埋めを引き受けます';
+        if (p.kind === 'pincer') return '向こう側を塞ぎます';
+        if (p.kind === 'auto') return 'おまかせください';
+        if (p.kind === 'there') return p.mode === 'fill' ? 'その穴を埋めます' : 'そこを掘ります';
+        if (p.kind === 'goto') {
+          const name = (p.jo != null ? JO[p.jo] : '') + (p.suji != null ? SUJI[p.suji] : '');
+          return name + 'へ向かいます';
+        }
+        if (p.kind === 'go') return dname + 'へ' + (p.steps ? p.steps + '歩' : '') + '参ります';
+        if (p.kind === 'dig') {
+          if (p.jo != null && p.suji != null) return JO[p.jo] + SUJI[p.suji] + 'に穴を掘ります';
+          if (p.jo != null) return JO[p.jo] + 'に穴を掘ります';
+          if (p.suji != null) return SUJI[p.suji] + 'に穴を掘ります';
+          if (p.dir) return dname + 'へ穴を掘ります';
+          return '穴を掘ります';
+        }
+        return 'なんと申されましたか';
+      }
+
+      submitOrder(raw, source) {
+        const text = (raw || '').trim();
+        if (!text) return;
+        const norm = normalize(text);
+        if (source === 'voice' && text === this.lastCmd && performance.now() - this.lastCmdAt < 700) return;
+        this.lastCmd = text;
+        this.lastCmdAt = performance.now();
+        const heard = document.getElementById('heard');
+        if (heard) heard.textContent = '聞いた「' + text + '」';
+
+        if ((this.state === 'TITLE' || this.state === 'GAMEOVER') &&
+            /もう一回|再戦|スタート|はじめる|はじめ|出仕/.test(norm)) {
+          this.startNewGame();
+          return;
+        }
+        if (this.state !== 'PLAYING') {
+          this.say('まだ出仕の前です', 2);
+          return;
+        }
+        const parsed = parseOrder(text);
+        if (parsed.kind === 'unknown' && this.llm) {
+          this.askLlm(text);
+          return;
+        }
+        this.applyParsed(parsed, null);
+      }
+
+      applyParsed(parsed, sayOverride) {
+        if (!parsed || parsed.kind === 'unknown') {
+          this.say(sayOverride || 'なんと申されましたか', 2);
+          return;
+        }
+        const order = this.makeOrder({
+          kind: parsed.kind,
+          dir: parsed.dir ? DIR[parsed.dir] : null,
+          jo: parsed.jo,
+          suji: parsed.suji,
+          steps: parsed.steps,
+          mode: parsed.mode || 'dig'
+        });
+        if (parsed.kind === 'there') {
+          const c = this.player.gx + this.player.dir.x;
+          const r = this.player.gy + this.player.dir.y;
+          if (!this.isRoad(c, r)) {
+            this.say('そこは街路ではありませぬ', 2);
+            return;
+          }
+          order.anchor = { c, r };
+        }
+        this.buddy.order = order;
+        this.buddy.work = null;
+        this.buddy.path = null;
+        this.buddy.pause = 0;
+        this.say(sayOverride || this.acknowledge(parsed), 2);
+      }
+
+      async askLlm(text) {
+        const seq = ++this.orderSeq;
+        this.say('考えております', 2);
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 4000);
+        try {
+          const res = await fetch('http://localhost:1234/v1/chat/completions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: ctrl.signal,
+            body: JSON.stringify({
+              temperature: 0.2,
+              max_tokens: 80,
+              messages: [{
+                role: 'user',
+                content: '次の日本語のゲーム指令をJSONだけに変換。kindは follow dig fill pincer hold auto go goto there unknown。dirは up down left right か null。joとsujiは1から7かnull。modeはdigかfill。sayは12字以内の和文。\n指令: ' + text + '\n{"kind":"","dir":null,"jo":null,"suji":null,"mode":"dig","say":""}'
+              }]
+            })
+          });
+          if (!res.ok) throw new Error('http');
+          const data = await res.json();
+          const content = data.choices && data.choices[0] && data.choices[0].message
+            ? data.choices[0].message.content : '';
+          const m = String(content).match(/\{[\s\S]*\}/);
+          if (!m) throw new Error('json');
+          const obj = JSON.parse(m[0]);
+          if (seq !== this.orderSeq) return;
+          const kinds = ['follow', 'dig', 'fill', 'pincer', 'hold', 'auto', 'go', 'goto', 'there'];
+          if (!kinds.includes(obj.kind)) throw new Error('kind');
+          const parsed = {
+            kind: obj.kind,
+            dir: ['up', 'down', 'left', 'right'].includes(obj.dir) ? obj.dir : null,
+            jo: (obj.jo >= 1 && obj.jo <= JO.length) ? obj.jo - 1 : null,
+            suji: (obj.suji >= 1 && obj.suji <= SUJI.length) ? obj.suji - 1 : null,
+            steps: null,
+            mode: obj.mode === 'fill' ? 'fill' : 'dig'
+          };
+          if (parsed.kind === 'go' && !parsed.dir) throw new Error('dir');
+          const say = String(obj.say || '').replace(/\s/g, '').slice(0, 24);
+          this.applyParsed(parsed, say || null);
+        } catch (e) {
+          if (seq !== this.orderSeq) return;
+          this.say('聞き取れませぬ', 2);
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      say(text, priority) {
+        const rank = priority || 0;
+        if (rank < 2 && this.time - this.lastSay < 2.2) return;
+        if (rank < 2 && text === this.lastSayText) return;
+        this.lastSay = this.time;
+        this.lastSayText = text;
+        this.bubble = { text, until: this.time + 3.2 };
+        const el = document.getElementById('reply');
+        if (el) el.textContent = '副使「' + text + '」';
+        if (rank >= 1) this.sound.play('ack');
+      }
+
+      orderMark() {
+        const b = this.buddy;
+        if (!b || !b.order) return '';
+        if (b.work) return b.work.mode === 'fill' ? '埋' : '掘';
+        const map = { follow: '従', dig: '掘', fill: '埋', pincer: '挟', hold: '待', auto: '任', go: '行', goto: '行', there: '掘' };
+        if (b.order.kind === 'there' && b.order.mode === 'fill') return '埋';
+        return map[b.order.kind] || '';
+      }
+
+      updateHud(force) {
+        const score = document.getElementById('scoreVal');
+        const high = document.getElementById('highVal');
+        const stage = document.getElementById('stageVal');
+        const lives = document.getElementById('livesVal');
+        if (score) score.textContent = String(this.score).padStart(6, '0');
+        if (high) high.textContent = String(this.high).padStart(6, '0');
+        if (stage) stage.textContent = String(this.stage);
+        if (lives) lives.textContent = this.lives > 0 ? '●'.repeat(this.lives) : '—';
+        if (force) this.updateHudClock();
+      }
+
+      updateHudClock() {
+        const wrap = document.getElementById('timeWrap');
+        const el = document.getElementById('timeVal');
+        if (!el) return;
+        if (this.panic) {
+          el.textContent = '増殖';
+          if (wrap) wrap.classList.add('warn');
+          return;
+        }
+        const sec = Math.max(0, Math.ceil(this.timeLeft));
+        if (sec === this.shownSec && this.state === 'PLAYING') return;
+        this.shownSec = sec;
+        const m = Math.floor(sec / 60);
+        const s = String(sec % 60).padStart(2, '0');
+        el.textContent = m + ':' + s;
+        if (wrap) wrap.classList.toggle('warn', sec <= 20 && this.state === 'PLAYING');
+      }
+
+      bind() {
+        const typing = () => {
+          const el = document.activeElement;
+          return el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA');
+        };
+
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            if (typing()) document.activeElement.blur();
+            return;
+          }
+          if (typing()) return;
+          if (e.repeat) return;
+          this.sound.init();
+          this.keys[e.code] = true;
+          if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+          if ((this.state === 'TITLE' || this.state === 'GAMEOVER') && (e.code === 'Space' || e.code === 'Enter')) {
+            this.keys.Space = false;
+            this.startNewGame();
+          }
+        });
+
+        window.addEventListener('keyup', (e) => {
+          this.keys[e.code] = false;
+        });
+
+        window.addEventListener('blur', () => { this.keys = {}; });
+
+        const input = document.getElementById('orderInput');
+        input.addEventListener('keydown', (e) => {
+          if (e.isComposing || e.keyCode === 229) return;
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            const v = input.value;
+            input.value = '';
+            this.submitOrder(v, 'text');
+          }
+        });
+
+        document.getElementById('btnSend').addEventListener('click', () => {
+          this.sound.init();
+          const v = input.value;
+          input.value = '';
+          this.submitOrder(v, 'text');
+        });
+
+        document.querySelectorAll('[data-order]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            this.sound.init();
+            this.submitOrder(btn.dataset.order, 'button');
+            btn.blur();
+          });
+        });
+
+        this.canvas.addEventListener('pointerdown', () => {
+          this.sound.init();
+          if (this.state === 'TITLE' || this.state === 'GAMEOVER') this.startNewGame();
+          else if (typing()) document.activeElement.blur();
+        });
+
+        const hold = (id, code) => {
+          const btn = document.getElementById(id);
+          if (!btn) return;
+          const down = (e) => {
+            e.preventDefault();
+            this.sound.init();
+            this.keys[code] = true;
+            if (btn.setPointerCapture) btn.setPointerCapture(e.pointerId);
+          };
+          const up = () => { this.keys[code] = false; };
+          btn.addEventListener('pointerdown', down);
+          btn.addEventListener('pointerup', up);
+          btn.addEventListener('pointercancel', up);
+        };
+        hold('btnUp', 'ArrowUp');
+        hold('btnDown', 'ArrowDown');
+        hold('btnLeft', 'ArrowLeft');
+        hold('btnRight', 'ArrowRight');
+        hold('btnDig', 'KeyZ');
+        hold('btnFill', 'KeyX');
+
+        document.getElementById('btnSound').addEventListener('click', () => {
+          this.sound.enabled = !this.sound.enabled;
+          document.getElementById('btnSound').textContent = this.sound.enabled ? '音 入' : '音 切';
+        });
+
+        document.getElementById('btnLlm').addEventListener('click', (e) => {
+          this.llm = !this.llm;
+          e.currentTarget.classList.toggle('on', this.llm);
+          e.currentTarget.setAttribute('aria-pressed', this.llm ? 'true' : 'false');
+          this.say(this.llm ? '言葉係を通します' : '言葉係を外しました', 2);
+          e.currentTarget.blur();
+        });
+
+        window.addEventListener('resize', () => this.fit());
+        this.setupMic();
+      }
+
+      setupMic() {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const btn = document.getElementById('btnMic');
+        const heard = document.getElementById('heard');
+        if (!SR) {
+          btn.textContent = 'マイク不可';
+          if (heard && window.isSecureContext) heard.textContent = 'このブラウザは音声認識に対応していません。文字で指令できます。';
+          return;
+        }
+        const rec = new SR();
+        rec.lang = 'ja-JP';
+        rec.continuous = true;
+        rec.interimResults = true;
+        let active = false;
+        let starting = false;
+
+        const restart = () => {
+          if (!active || starting) return;
+          try {
+            starting = true;
+            rec.start();
+          } catch (e) {
+            starting = false;
+          }
+        };
+
+        rec.onstart = () => {
+          starting = false;
+          btn.classList.add('on');
+          btn.textContent = '聴取中';
+          btn.setAttribute('aria-pressed', 'true');
+        };
+        rec.onresult = (event) => {
+          let interim = '';
+          let finalText = '';
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const chunk = event.results[i][0].transcript;
+            if (event.results[i].isFinal) finalText += chunk;
+            else interim += chunk;
+          }
+          if (interim && heard) heard.textContent = '聞き取り「' + interim + '」';
+          if (finalText) this.submitOrder(finalText, 'voice');
+        };
+        rec.onerror = (event) => {
+          starting = false;
+          if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+            active = false;
+            btn.classList.remove('on');
+            btn.textContent = 'マイク';
+            if (heard) heard.textContent = 'マイクが許されていません。ブラウザの設定を確認してください。';
+          }
+        };
+        rec.onend = () => {
+          starting = false;
+          if (active) setTimeout(restart, 300);
+          else {
+            btn.classList.remove('on');
+            btn.textContent = 'マイク';
+            btn.setAttribute('aria-pressed', 'false');
+          }
+        };
+        btn.addEventListener('click', () => {
+          this.sound.init();
+          active = !active;
+          if (active) restart();
+          else {
+            try { rec.stop(); } catch (e) {}
+            btn.classList.remove('on');
+            btn.textContent = 'マイク';
+          }
+          btn.blur();
+        });
+      }
+
+      render() {
+        const ctx = this.ctx;
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+        this.drawCity(ctx);
+        this.drawHoles(ctx);
+        this.drawPath(ctx);
+        this.drawBrackets(ctx);
+        this.drawAliens(ctx);
+        this.drawOfficer(ctx, this.player, '#2458a8');
+        this.drawRobot(ctx, this.buddy);
+        this.drawMark(ctx);
+        this.drawFx(ctx);
+        this.drawLabels(ctx);
+        if (this.state === 'TITLE') this.drawBanner(ctx, 'ネオ平安京エイリアン', '副使とともに穴を掘り、落ちた者を埋める', 'スペースキーではじめる', true);
+        else if (this.state === 'STAGE_CLEAR') this.drawBanner(ctx, '平定', '次の界隈へ', '');
+        else if (this.state === 'GAMEOVER') this.drawBanner(ctx, '力尽きました', '得点 ' + this.score, 'スペースキーでもう一度');
+        this.placeBubble();
+      }
+
+      drawCity(ctx) {
+        for (let r = 0; r < GRID; r++) {
+          for (let c = 0; c < GRID; c++) {
+            if (this.isRoad(c, r)) continue;
+            const x = this.cellX(c);
+            const y = this.cellY(r);
+            ctx.fillStyle = '#1c458c';
+            ctx.fillRect(x, y, TILE, TILE);
+            ctx.fillStyle = '#4e86d8';
+            if (r === 0 || this.isRoad(c, r - 1)) ctx.fillRect(x, y, TILE, 3);
+            ctx.fillStyle = '#16366e';
+            if (r === GRID - 1 || this.isRoad(c, r + 1)) ctx.fillRect(x, y + TILE - 3, TILE, 3);
+          }
+        }
+      }
+
+      drawHoles(ctx) {
+        for (let r = 0; r < GRID; r++) {
+          for (let c = 0; c < GRID; c++) {
+            const level = this.holes[r][c].level;
+            if (!level || !this.isRoad(c, r)) continue;
+            const cx = this.cellX(c) + TILE / 2;
+            const cy = this.cellY(r) + TILE / 2;
+            const ring = (i) => 2 + i * ((TILE - 8) / HOLE_MAX);
+            for (let i = 1; i <= level; i++) {
+              const size = ring(i);
+              ctx.strokeStyle = i === level && level === HOLE_MAX ? '#fff4cc' : '#f0c14a';
+              ctx.lineWidth = level === HOLE_MAX && i === level ? 2 : 1;
+              ctx.strokeRect(cx - size / 2, cy - size / 2, size, size);
+            }
+            if (level === HOLE_MAX) {
+              const pit = Math.round(ring(level) * 0.5);
+              ctx.fillStyle = '#000';
+              ctx.fillRect(cx - pit / 2, cy - pit / 2, pit, pit);
+              const trapped = this.aliens.find(a => a.trapped && a.gx === c && a.gy === r);
+              if (trapped) {
+                const ticks = Math.ceil((trapped.trapLeft / TRAP_TIME) * 4);
+                ctx.fillStyle = '#f0c14a';
+                const tx = cx + ring(level) / 2 + 1;
+                for (let i = 0; i < ticks; i++) ctx.fillRect(tx, cy - 6 + i * 3, 2, 2);
+              }
+            }
+          }
+        }
+      }
+
+      drawPath(ctx) {
+        const path = this.buddy && this.buddy.path;
+        if (!path || path.length < 2) return;
+        if (this.buddy.order && this.buddy.order.kind === 'follow') return;
+        ctx.fillStyle = 'rgba(226, 182, 87, 0.45)';
+        for (let i = 1; i < path.length; i++) {
+          const x = this.cellX(path[i].c) + TILE / 2 - 1;
+          const y = this.cellY(path[i].r) + TILE / 2 - 1;
+          ctx.fillRect(x, y, 3, 3);
+        }
+      }
+
+      drawBrackets(ctx) {
+        const p = this.player;
+        if (p && this.state === 'PLAYING') {
+          this.cornerBox(ctx, p.gx + p.dir.x, p.gy + p.dir.y, 'rgba(120, 170, 230, 0.9)');
+        }
+        const w = this.buddy && this.buddy.work;
+        if (w) this.cornerBox(ctx, w.c, w.r, 'rgba(190, 64, 56, 0.95)');
+      }
+
+      cornerBox(ctx, c, r, color) {
+        if (!this.isRoad(c, r)) return;
+        const x = this.cellX(c) + 2;
+        const y = this.cellY(r) + 2;
+        const s = TILE - 4;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1;
+        const n = 6;
+        ctx.beginPath();
+        ctx.moveTo(x, y + n); ctx.lineTo(x, y); ctx.lineTo(x + n, y);
+        ctx.moveTo(x + s - n, y); ctx.lineTo(x + s, y); ctx.lineTo(x + s, y + n);
+        ctx.moveTo(x, y + s - n); ctx.lineTo(x, y + s); ctx.lineTo(x + n, y + s);
+        ctx.moveTo(x + s - n, y + s); ctx.lineTo(x + s, y + s); ctx.lineTo(x + s, y + s - n);
+        ctx.stroke();
+      }
+
+      drawAliens(ctx) {
+        for (const a of this.aliens) {
+          const x = Math.round(a.x + TILE / 2);
+          const y = Math.round(a.y + TILE / 2 + (a.trapped ? 3 : 0));
+          const bob = a.trapped ? Math.sin(this.time * 10 + a.id) * 1.2 : Math.sin(this.time * 12 + a.id) * 0.6;
+          ctx.fillStyle = a.color;
+          ctx.beginPath();
+          ctx.arc(x, y + bob, a.trapped ? 6 : 8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#140c08';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          if (!a.trapped) {
+            const foot = Math.sin(this.time * 14 + a.id) * 1.4;
+            ctx.fillRect(x - 7, y + 5 + foot, 3, 3);
+            ctx.fillRect(x + 4, y + 5 - foot, 3, 3);
+          }
+          ctx.fillStyle = '#fff';
+          const ex = x - 3 + a.dir.x * 1.4;
+          const ey = y - 2 + a.dir.y + bob;
+          if (a.trapped) {
+            ctx.strokeStyle = '#3a120c';
+            ctx.beginPath();
+            ctx.moveTo(ex, ey); ctx.lineTo(ex + 3, ey + 3);
+            ctx.moveTo(ex + 3, ey); ctx.lineTo(ex, ey + 3);
+            ctx.moveTo(ex + 5, ey); ctx.lineTo(ex + 8, ey + 3);
+            ctx.moveTo(ex + 8, ey); ctx.lineTo(ex + 5, ey + 3);
+            ctx.stroke();
+          } else {
+            ctx.fillRect(ex, ey, 3, 3);
+            ctx.fillRect(ex + 5, ey, 3, 3);
+            ctx.fillStyle = '#140c08';
+            ctx.fillRect(ex + a.dir.x, ey + 1, 1.5, 1.5);
+            ctx.fillRect(ex + 5 + a.dir.x, ey + 1, 1.5, 1.5);
+          }
+        }
+      }
+
+      drawOfficer(ctx, unit, sash) {
+        if (!unit) return;
+        if (this.state === 'PLAYING' && this.invuln > 0 && Math.floor(this.time * 12) % 2 === 0) return;
+        const x = Math.round(unit.x + TILE / 2 + unit.dir.x);
+        const y = Math.round(unit.y + TILE / 2 + unit.dir.y);
+        ctx.fillStyle = '#111';
+        ctx.fillRect(x - 4, y + 5, 3, 4);
+        ctx.fillRect(x + 1, y + 5, 3, 4);
+        ctx.fillStyle = '#f4f1e6';
+        ctx.fillRect(x - 6, y - 4, 12, 10);
+        ctx.fillStyle = sash;
+        ctx.fillRect(x - 6, y - 1, 12, 3);
+        ctx.fillStyle = '#f0c9a0';
+        ctx.fillRect(x - 3, y - 9, 7, 6);
+        ctx.fillStyle = '#161616';
+        ctx.fillRect(x - 4, y - 12, 8, 3);
+        ctx.fillRect(x - 2 + unit.dir.x, y - 7 + unit.dir.y, 1.5, 1.5);
+        ctx.fillRect(x + 2 + unit.dir.x, y - 7 + unit.dir.y, 1.5, 1.5);
+      }
+
+      drawRobot(ctx, unit) {
+        if (!unit) return;
+        if (this.state === 'PLAYING' && this.invuln > 0 && Math.floor(this.time * 12) % 2 === 0) return;
+        const x = Math.round(unit.x + TILE / 2 + unit.dir.x);
+        const y = Math.round(unit.y + TILE / 2 + unit.dir.y);
+        const step = unit.moving ? (Math.floor(this.time * 10) % 2) : 0;
+        ctx.fillStyle = '#9aa3ab';
+        ctx.fillRect(x - 1, y - 16, 2, 3);
+        ctx.fillStyle = '#d5dbe1';
+        ctx.fillRect(x - 2, y - 17, 4, 2);
+        ctx.fillStyle = '#6e777f';
+        ctx.fillRect(x - 4, y - 13, 8, 6);
+        ctx.fillStyle = '#12161b';
+        ctx.fillRect(x - 3, y - 11, 6, 3);
+        ctx.fillStyle = '#e7eef5';
+        ctx.fillRect(x - 2 + unit.dir.x, y - 10 + unit.dir.y, 1.5, 1.5);
+        ctx.fillRect(x + 1 + unit.dir.x, y - 10 + unit.dir.y, 1.5, 1.5);
+        ctx.fillStyle = '#5c656e';
+        ctx.fillRect(x - 5, y - 6, 10, 9);
+        ctx.fillStyle = '#c5ccd3';
+        ctx.fillRect(x - 2, y - 5, 4, 3);
+        ctx.fillStyle = '#b4232a';
+        ctx.fillRect(x - 5, y - 1, 10, 2);
+        ctx.fillStyle = '#3a4148';
+        ctx.fillRect(x - 4, y + 3, 3, 5 + step);
+        ctx.fillRect(x + 1, y + 3, 3, 5 - step);
+        ctx.fillStyle = '#2a3036';
+        ctx.fillRect(x - 4, y + 7, 3, 2);
+        ctx.fillRect(x + 1, y + 7, 3, 2);
+      }
+
+      drawMark(ctx) {
+        if (this.state !== 'PLAYING' || !this.buddy) return;
+        const mark = this.orderMark();
+        if (!mark) return;
+        ctx.fillStyle = '#e6d3a1';
+        ctx.font = '12px "Hiragino Mincho ProN", "Yu Mincho", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(mark, this.buddy.x + TILE / 2, this.buddy.y - 1);
+      }
+
+      drawFx(ctx) {
+        for (const e of this.effects) {
+          if (e.kind === 'spark') {
+            e.x += e.vx * 0.016;
+            e.y += e.vy * 0.016;
+            ctx.globalAlpha = Math.max(0, e.life / e.max);
+            ctx.fillStyle = e.color;
+            ctx.fillRect(e.x, e.y, 2, 2);
+            ctx.globalAlpha = 1;
+          } else if (e.kind === 'angel') {
+            const t = 1 - e.life / e.max;
+            ctx.globalAlpha = 1 - t;
+            const y = e.y - t * 46;
+            ctx.fillStyle = '#f7f4ea';
+            ctx.fillRect(e.x - 4, y, 8, 10);
+            ctx.beginPath();
+            ctx.arc(e.x, y - 5, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+          }
+        }
+        ctx.font = 'bold 13px "Courier New", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#f0c14a';
+        for (const p of this.popups) ctx.fillText(p.text, p.x, p.y);
+      }
+
+      drawLabels(ctx) {
+        ctx.fillStyle = '#e6d3a1';
+        ctx.font = '12px "Hiragino Mincho ProN", "Yu Mincho", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let i = 0; i < AVENUES.length; i++) {
+          const y = this.cellY(AVENUES[i]) + TILE / 2;
+          ctx.fillText(JO[i], MARGIN_L / 2, y);
+          const x = this.cellX(AVENUES[i]) + TILE / 2;
+          ctx.fillText(SUJI[i], x, MARGIN_T / 2);
+        }
+      }
+
+      drawBanner(ctx, title, sub, blink, high) {
+        const top = high ? 58 : VIEW_H / 2 - 74;
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
+        ctx.fillRect(0, top, VIEW_W, 132);
+        const mid = top + 66;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#f3ead7';
+        ctx.font = 'bold 28px "Hiragino Mincho ProN", "Yu Mincho", serif';
+        ctx.fillText(title, VIEW_W / 2, mid - 26);
+        ctx.font = '14px "Hiragino Mincho ProN", "Yu Mincho", serif';
+        ctx.fillStyle = '#e2b657';
+        ctx.fillText(sub, VIEW_W / 2, mid + 4);
+        if (blink && Math.floor(this.time * 2) % 2 === 0) {
+          ctx.fillStyle = '#f3ead7';
+          ctx.fillText(blink, VIEW_W / 2, mid + 34);
+        }
+      }
+
+      placeBubble() {
+        const el = document.getElementById('bubble');
+        if (!el) return;
+        if (!this.bubble || this.time > this.bubble.until || !this.buddy || this.state === 'TITLE') {
+          el.hidden = true;
+          return;
+        }
+        const rect = this.canvas.getBoundingClientRect();
+        const sx = rect.width / VIEW_W;
+        const sy = rect.height / VIEW_H;
+        const x = (this.buddy.x + TILE / 2) * sx;
+        const y = (this.buddy.y) * sy;
+        el.hidden = false;
+        el.style.left = x + 'px';
+        el.style.top = y + 'px';
+        el.textContent = this.bubble.text;
+      }
+    }
+
+    function runSelfTest(game) {
+      const lines = [];
+      const ok = (name, cond) => lines.push((cond ? 'ok ' : 'NG ') + name);
+
+      ok('dig', parseOrder('穴を掘れ').kind === 'dig');
+      ok('fill', parseOrder('埋めろ').kind === 'fill');
+      ok('pincer', parseOrder('挟み撃ち').kind === 'pincer');
+      ok('follow', parseOrder('ついて来い').kind === 'follow');
+      ok('hold', parseOrder('待て').kind === 'hold');
+      ok('auto', parseOrder('おまかせ').kind === 'auto');
+      ok('go', parseOrder('右へ行け').kind === 'go' && parseOrder('右へ行け').dir === 'right');
+      ok('steps', parseOrder('右へ三歩').steps === 3 && parseOrder('右へ三歩').kind === 'go');
+      ok('goto jo', parseOrder('五条へ').kind === 'goto' && parseOrder('五条へ').jo === 4);
+      ok('goto seven', parseOrder('七条へ').kind === 'goto' && parseOrder('七条へ').jo === 6);
+      ok('goto suji seven', parseOrder('7筋へ').kind === 'goto' && parseOrder('7筋へ').suji === 6);
+      ok('seven avenues', AVENUES.length === 7 && JO[6] === '七条' && SUJI[6] === '七筋' && CENTER === 10);
+      ok('no ninth', parseOrder('九条へ').kind === 'unknown' && parseOrder('8筋へ').kind === 'unknown');
+      ok('goto both', parseOrder('三条の二筋').kind === 'goto' && parseOrder('三条の二筋').jo === 2 && parseOrder('三条の二筋').suji === 1);
+      ok('there fill', parseOrder('そこを埋めて').kind === 'there' && parseOrder('そこを埋めて').mode === 'fill');
+      ok('dig dir', parseOrder('右を掘れ').kind === 'dig' && parseOrder('右を掘れ').dir === 'right');
+      ok('fill beats 任せ', parseOrder('埋めを任せ').kind === 'fill');
+      ok('last task', parseOrder('掘ってついて来い').kind === 'follow');
+      ok('kata', parseOrder('ホレ').kind === 'dig');
+      ok('stop', parseOrder('ストップ').kind === 'hold');
+      ok('mashita not down', parseOrder('承知しました').kind === 'unknown');
+      ok('unknown', parseOrder('なんとかして').kind === 'unknown');
+
+      for (let stage = 1; stage <= 9; stage++) {
+        game.stage = stage;
+        game.initStage();
+        ok('map ' + stage, game.roadsConnected());
+      }
+
+      game.startNewGame();
+      game.hadAliens = false;
+      game.aliens = [];
+      const frontC = game.player.gx + 1;
+      const frontR = game.player.gy;
+      for (let i = 0; i < 5; i++) game.digCell(frontC, frontR, 'player');
+      ok('five digs', game.holes[frontR][frontC].level === 5);
+      ok('dig stops', game.digCell(frontC, frontR, 'player') === 'no');
+      const before = game.player.gx;
+      game.player.dir = DIR.right;
+      if (game.isOpen(frontC, frontR)) game.step(game.player, frontC, frontR, false);
+      ok('hole blocks', game.player.gx === before && !game.player.moving);
+
+      game.holes[frontR][frontC].level = 3;
+      const walker = game.makeAlien(frontC, frontR, 40, 0);
+      game.aliens = [walker];
+      game.resolveAlienEntry(walker);
+      ok('erase incomplete', game.holes[frontR][frontC].level === 0 && !walker.trapped);
+
+      game.holes[frontR][frontC].level = 5;
+      game.resolveAlienEntry(walker);
+      ok('trap complete', walker.trapped === true);
+
+      const rescuer = game.makeAlien(frontC, frontR, 40, 1);
+      rescuer.gx = frontC;
+      rescuer.gy = frontR;
+      game.aliens.push(rescuer);
+      game.resolveAlienEntry(rescuer);
+      ok('rescue', !walker.trapped && game.holes[frontR][frontC].level === 0);
+
+      game.holes[frontR][frontC].level = 5;
+      game.holes[frontR][frontC].dugBy = 'player';
+      walker.trapped = true;
+      walker.fellAt = game.time;
+      walker.gx = frontC;
+      walker.gy = frontR;
+      game.aliens = [walker];
+      for (let i = 0; i < 5; i++) game.fillCell(frontC, frontR, 'buddy');
+      ok('bury', game.aliens.length === 0 && game.score >= 300);
+
+      game.startNewGame();
+      game.hadAliens = false;
+      game.aliens = [];
+      game.submitOrder('穴を掘れ', 'button');
+      ok('order dig', game.buddy.order.kind === 'dig');
+      for (let i = 0; i < 800; i++) game.update(0.05);
+      let dug = false;
+      for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) if (game.holes[r][c].level === 5) dug = true;
+      }
+      ok('buddy dug', dug);
+
+      game.startNewGame();
+      game.hadAliens = false;
+      const hx = CENTER + 2;
+      const hy = CENTER;
+      game.holes[hy][hx].level = 5;
+      game.holes[hy][hx].dugBy = 'player';
+      const victim = game.makeAlien(hx, hy, 40, 2);
+      victim.trapped = true;
+      victim.trapLeft = 30;
+      victim.fellAt = game.time;
+      game.aliens = [victim];
+      game.put(game.buddy, CENTER + 1, CENTER);
+      game.submitOrder('埋めろ', 'button');
+      for (let i = 0; i < 40; i++) game.update(0.05);
+      ok('buddy buried', game.aliens.length === 0 && game.score > 0);
+
+      game.startNewGame();
+      game.hadAliens = false;
+      game.invuln = 0;
+      game.aliens = [];
+      game.put(game.player, CENTER, CENTER);
+      game.player.dir = DIR.right;
+      game.put(game.buddy, CENTER, CENTER + 1);
+      const farAlien = game.makeAlien(AVENUES[AVENUES.length - 1], AVENUES[AVENUES.length - 1], 0, 9);
+      farAlien.moving = true;
+      const nearAlien = game.makeAlien(CENTER + 2, CENTER, 0, 8);
+      nearAlien.moving = true;
+      game.aliens = [farAlien, nearAlien];
+      const pin = game.pickPincerCell();
+      ok('pincer near', !!(pin && pin.r === CENTER && pin.c > nearAlien.gx && pin.c <= CENTER + 4));
+      game.aliens = [farAlien];
+      ok('pincer ignores far', game.pickPincerCell() === null);
+      game.put(game.buddy, CENTER + 1, CENTER);
+      game.submitOrder('挟め', 'button');
+      for (let i = 0; i < 30; i++) game.update(0.05);
+      ok('pincer stays', Math.abs(game.buddy.gx - CENTER) + Math.abs(game.buddy.gy - CENTER) <= 4 && game.lives === 3);
+
+      game.startNewGame();
+      game.hadAliens = false;
+      game.invuln = 0;
+      game.aliens = [];
+      game.put(game.player, CENTER, CENTER);
+      game.player.dir = DIR.right;
+      game.put(game.buddy, CENTER + 1, CENTER);
+      const lurker = game.makeAlien(AVENUES[AVENUES.length - 1], AVENUES[AVENUES.length - 1], 0, 7);
+      lurker.moving = true;
+      game.aliens = [lurker];
+      game.submitOrder('穴を掘れ', 'button');
+      for (let i = 0; i < 80; i++) game.update(0.05);
+      let localHole = false;
+      let farHole = false;
+      for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+          if (game.holes[r][c].level <= 0) continue;
+          const d = Math.abs(c - CENTER) + Math.abs(r - CENTER);
+          if (d <= 6) localHole = true;
+          if (d >= 12) farHole = true;
+        }
+      }
+      ok('dig stays', Math.abs(game.buddy.gx - CENTER) + Math.abs(game.buddy.gy - CENTER) <= 8 && game.lives === 3);
+      ok('dig local hole', localHole && !farHole);
+
+      game.startNewGame();
+      game.hadAliens = false;
+      game.invuln = 0;
+      game.aliens = [];
+      game.put(game.player, CENTER, CENTER + 4);
+      game.put(game.buddy, CENTER, CENTER);
+      game.buddy.order = game.makeOrder({ kind: 'hold' });
+      const hunter = game.makeAlien(CENTER + 2, CENTER, 28, 4);
+      hunter.dir = DIR.left;
+      hunter.moving = false;
+      game.aliens = [hunter];
+      for (let i = 0; i < 20; i++) game.update(0.05);
+      ok('fled', game.lives === 3 && (game.buddy.gx !== CENTER || game.buddy.gy !== CENTER));
+      ok('fled clear', Math.abs(game.buddy.gx - hunter.gx) + Math.abs(game.buddy.gy - hunter.gy) >= 2);
+
+      game.startNewGame();
+      game.score = 800;
+      game.lives = 1;
+      game.stage = 4;
+      game.caught(game.player);
+      ok('back to title', game.state === 'TITLE' && game.score === 0 && game.lives === 3 && game.stage === 1);
+      const reply = document.getElementById('reply');
+      ok('title reply', reply && reply.textContent === '副使は指令を待っています');
+
+      game.state = 'PLAYING';
+      game.render();
+      const dpr = game.dpr || 1;
+      const px = Math.floor((game.cellX(2) + 8) * dpr);
+      const py = Math.floor((game.cellY(2) + 8) * dpr);
+      const pix = game.ctx.getImageData(px, py, 1, 1).data;
+      ok('painted', pix[2] > 40);
+
+      return lines.join('\n');
+    }
+
+    const game = new Game();
+    window.gameInstance = game;
+    window.parseOrder = parseOrder;
+    if (location.search.indexOf('selftest') !== -1) {
+      game.paused = true;
+      const report = runSelfTest(game);
+      const pre = document.createElement('pre');
+      pre.id = 'result';
+      pre.style.color = '#f3ead7';
+      pre.style.whiteSpace = 'pre-wrap';
+      pre.textContent = report;
+      document.body.appendChild(pre);
+      document.title = report.indexOf('NG') === -1 ? 'PASS' : 'FAIL';
+    } else {
+      game.startLoop();
+    }
+  </script>
+</body>
+</html>

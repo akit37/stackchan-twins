@@ -3,7 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// 平安京。Web Bluetooth の JSON。
+// HAKAlien。Web Bluetooth の JSON。
 // {"role":"blue","dir":"n","act":"idle","face":"neutral"}
 // 副使の台詞があるときだけ say と n を足す。n は 1..999 で、台詞が変わるたびに増える。
 // {"role":"red","dir":"e","act":"dig","face":"doubt","say":"穴を掘ります","n":3}

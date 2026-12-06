@@ -256,7 +256,7 @@ async function scan() {
     scanButton.disabled = true;
     try {
         const device = await navigator.bluetooth.requestDevice({
-            filters: [{ services: [SERVICE_UUID] }, { namePrefix: "StackChanHeian" }],
+            filters: [{ services: [SERVICE_UUID] }, { namePrefix: "StackChanHakalien" }],
             optionalServices: [SERVICE_UUID],
         });
         remember(device);
@@ -409,7 +409,7 @@ function closeLink(entry) {
 
 function connectErrorText(err) {
     if (err && err.name === "NotFoundError") {
-        return "平安京のサービスが見つかりません。機体で平安京を開いてください。";
+        return "HAKAlien のサービスが見つかりません。機体で stackchan-HAKAlien を開いてください。";
     }
     if (err && err.name === "NetworkError") {
         return "接続できませんでした。機体の電源と距離を確認してください。";

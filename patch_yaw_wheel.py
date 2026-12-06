@@ -6,7 +6,7 @@ libdeps は .gitignore なので、クリーンな取り出しではこの修正
 GOAL_TIME へ速度を書くので、位置モードのまま輪が回らない。
 位置アニメも 20ms ごとに角度指令を出し、ホイールモードを戻してしまう。
 
-平安京アプリは stackchanYawUsePosition() を呼ぶ。次の update() で、
+HAKAlien は stackchanYawUsePosition() を呼ぶ。次の update() で、
 ヨーの EEPROM 角度制限が 0,0（ホイール）なら NVS の控えへ戻し、位置アニメを再開する。
 ホイール中（_wheel_ready）は、これまでどおり位置指令を出さない。
 """
@@ -37,7 +37,7 @@ NEW = """    // TANK_WHEEL_MODE_2
         if (!_config.enablePwmMode) {
             return;
         }
-        // 平安京が位置モードを要求していても、Tank の回転が優先する。
+        // HAKAlien が位置モードを要求していても、Tank の回転が優先する。
         gYawPositionRequest.store(false);
         if (!ensure_wheel_mode()) {
             return;
@@ -137,7 +137,7 @@ private:
         return true;
     }
 
-    // 平安京が首の角度を使うとき。ホイールの 0,0 制限を位置モードへ戻す。
+    // HAKAlien が首の角度を使うとき。ホイールの 0,0 制限を位置モードへ戻す。
     void restore_position_mode()
     {
         _wheel_ready = false;
@@ -145,13 +145,13 @@ private:
         int min_angle = _scs_bus.readWord(id, SCSCL_MIN_ANGLE_LIMIT_L);
         int max_angle = _scs_bus.readWord(id, SCSCL_MAX_ANGLE_LIMIT_L);
         if (min_angle < 0 || max_angle < 0) {
-            Serial.printf("[heian] yaw id=%d angle limit read failed\\n", id);
+            Serial.printf("[hakalien] yaw id=%d angle limit read failed\\n", id);
             _current_mode = Mode::Position;
             return;
         }
         if (min_angle != 0 || max_angle != 0) {
             _current_mode = Mode::Position;
-            Serial.printf("[heian] yaw id=%d position %d..%d\\n", id, min_angle, max_angle);
+            Serial.printf("[hakalien] yaw id=%d position %d..%d\\n", id, min_angle, max_angle);
             return;
         }
 
@@ -179,7 +179,7 @@ private:
         _scs_bus.LockEprom(id);
         delay(20);
         _current_mode = Mode::Position;
-        Serial.printf("[heian] yaw id=%d restore %d..%d %s write %d %d\\n", id, restore_min, restore_max, source,
+        Serial.printf("[hakalien] yaw id=%d restore %d..%d %s write %d %d\\n", id, restore_min, restore_max, source,
                       wrote_min, wrote_max);
     }
 
@@ -210,9 +210,24 @@ def ensure_request(text):
     return text.replace(needle, REQUEST + needle, 1)
 
 
+def align_names(text):
+    updated = text.replace("[heian]", "[hakalien]")
+    updated = updated.replace(
+        "平安京が位置モードを要求していても",
+        "HAKAlien が位置モードを要求していても",
+    )
+    updated = updated.replace(
+        "平安京が首の角度を使うとき",
+        "HAKAlien が首の角度を使うとき",
+    )
+    return updated
+
+
 def patch_text(text):
+    original = text
+    text = align_names(text)
     if MARKER in text:
-        return text, False
+        return text, text != original
     if PREVIOUS in text:
         start = text.find("    // TANK_WHEEL_MODE_1\n")
         end = text.find("    void check_mode(Mode targetMode)")

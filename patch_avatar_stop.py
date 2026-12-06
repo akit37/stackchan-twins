@@ -8,12 +8,13 @@ stop() がフラグを下ろすだけだと、描画タスクが DMA の途中�
 import os
 import sys
 
-MARKER = "HEIAN_AVATAR_STOP_1"
+MARKER = "HAKALIEN_AVATAR_STOP_1"
+OLD_MARKER = "HEIAN_AVATAR_STOP_1"
 
 OLD_HANDLE = "TaskHandle_t drawTaskHandle;\n"
 
 NEW_HANDLE = """TaskHandle_t drawTaskHandle;
-// HEIAN_AVATAR_STOP_1
+// HAKALIEN_AVATAR_STOP_1
 // stop() が戻ったあとに描画タスクが画面を書くと、ホームが真っ黒になる。
 static volatile bool sAvatarDrawAlive = false;
 static volatile bool sAvatarFaceAlive = false;
@@ -97,7 +98,7 @@ void Avatar::start(int colorDepth) {
 """
 
 NEW_STOP = """void Avatar::stop() {
-  // HEIAN_AVATAR_STOP_1
+  // HAKALIEN_AVATAR_STOP_1
   _isDrawing = false;
 #ifndef SDL_h_
   if (drawTaskHandle != nullptr && sAvatarDrawAlive) {
@@ -137,7 +138,7 @@ void Avatar::resume() {
 void Avatar::start(int colorDepth) {
   // if the task already started, don't create another task;
   if (_isDrawing) return;
-  // HEIAN_AVATAR_STOP_1
+  // HAKALIEN_AVATAR_STOP_1
   if (sAvatarDrawAlive || sAvatarFaceAlive) {
     stop();
   }
@@ -176,8 +177,17 @@ def main(path=None):
         return 0
     with open(path, encoding="utf-8") as handle:
         text = handle.read()
+    migrated = False
+    if OLD_MARKER in text:
+        text = text.replace(OLD_MARKER, MARKER)
+        migrated = True
     if MARKER in text and "sAvatarDrawAlive = false" in text and "eTaskGetState" in text:
-        print("avatar stop patch already applied")
+        if migrated:
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(text)
+            print("avatar stop names aligned")
+        else:
+            print("avatar stop patch already applied")
         return 0
     for name, old in (
         ("include", OLD_INCLUDE),

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>ネオ平安京エイリアン</title>
+  <title>stackchan-HAKAlien</title>
   <style>
     :root {
       --ink: #f3ead7;
@@ -234,7 +234,7 @@
 <body>
   <div class="cabinet">
     <button type="button" id="btnSound" class="sound">音 入</button>
-    <div class="titleline">ネオ平安京エイリアン</div>
+    <div class="titleline">stackchan-HAKAlien</div>
     <div class="hud">
       <span>得点 <b id="scoreVal">000000</b></span>
       <span>最高 <b id="highVal">000000</b></span>
@@ -295,7 +295,7 @@
   </div>
 
   <script>
-    /* ネオ平安京エイリアン — 副使との協力
+    /* stackchan-HAKAlien — 副使との協力
        本家に合わせ、穴は前方へ5段階。完成した穴だけが敵を捕らえる。
        未完成の穴は敵が通ると消える。小さい穴でも検非違使は踏めない。
        落ちた敵は、埋めてはじめて得点。早いほど高い。他の敵が触れると救出される。 */
@@ -619,7 +619,7 @@
         this.score = 0;
         this.high = 0;
         try {
-          this.high = parseInt(localStorage.getItem('heian_high_score') || '0', 10) || 0;
+          this.high = parseInt(localStorage.getItem('hakalien_high_score') || '0', 10) || 0;
         } catch (e) { /* プライベートモードなど */ }
         this.stage = 1;
         this.lives = 3;
@@ -1635,7 +1635,7 @@
         this.score += pts;
         if (this.score > this.high) {
           this.high = this.score;
-          try { localStorage.setItem('heian_high_score', String(this.high)); } catch (e) {}
+          try { localStorage.setItem('hakalien_high_score', String(this.high)); } catch (e) {}
         }
         this.popups.push({
           text: '+' + pts + (coop ? ' 連携' : ''),
@@ -2232,7 +2232,7 @@
         this.drawMark(ctx);
         this.drawFx(ctx);
         this.drawLabels(ctx);
-        if (this.state === 'TITLE') this.drawBanner(ctx, 'ネオ平安京エイリアン', '副使とともに穴を掘り、落ちた者を埋める', 'スペースキーではじめる', true);
+        if (this.state === 'TITLE') this.drawBanner(ctx, 'stackchan-HAKAlien', '副使とともに穴を掘り、落ちた者を埋める', 'スペースキーではじめる', true);
         else if (this.state === 'STAGE_CLEAR') this.drawBanner(ctx, '平定', '次の界隈へ', '');
         else if (this.state === 'GAMEOVER') this.drawBanner(ctx, '力尽きました', '得点 ' + this.score, 'スペースキーでもう一度');
         this.placeBubble();

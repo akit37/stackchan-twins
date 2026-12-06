@@ -8,20 +8,21 @@ setColorDepth はバッファがあると毎フレーム確保し直すので、
 import os
 import sys
 
-MARKER = "HEIAN_COLOR_FACE_1"
+MARKER = "HAKALIEN_COLOR_FACE_1"
+OLD_MARKER = "HEIAN_COLOR_FACE_1"
 
 OLD_CANVAS = """           new BoundingRect(0, 0, 320, 240),
            new M5Canvas(&M5.Lcd), new M5Canvas(&M5.Lcd)) {}
 """
 
 NEW_CANVAS = """           new BoundingRect(0, 0, 320, 240),
-           heianColorCanvas(), heianColorCanvas()) {}
+           hakalienColorCanvas(), hakalienColorCanvas()) {}
 """
 
 HELPER = """
-// HEIAN_COLOR_FACE_1
+// HAKALIEN_COLOR_FACE_1
 // 16bit の顔は約 150KB。内部 RAM ではなく PSRAM に置く。
-static M5Canvas* heianColorCanvas() {
+static M5Canvas* hakalienColorCanvas() {
     auto* canvas = new M5Canvas(&M5.Lcd);
     canvas->setPsram(true);
     return canvas;
@@ -35,7 +36,7 @@ OLD_DRAW = """void Face::draw(DrawContext *ctx) {
 """
 
 NEW_DRAW = """void Face::draw(DrawContext *ctx) {
-  // HEIAN_COLOR_FACE_1
+  // HAKALIEN_COLOR_FACE_1
   // setColorDepth はバッファがあると毎フレーム確保し直す。深さが違うときだけ変える。
   if (static_cast<int>(sprite->getColorDepth()) != ctx->getColorDepth()) {
     sprite->setColorDepth(ctx->getColorDepth());
@@ -71,8 +72,17 @@ def main(path=None):
         return 0
     with open(path, encoding="utf-8") as handle:
         text = handle.read()
-    if MARKER in text and "heianColorCanvas()" in text and "深さが違うときだけ" in text:
-        print("avatar color patch already applied")
+    migrated = False
+    if OLD_MARKER in text or "heianColorCanvas" in text:
+        text = text.replace(OLD_MARKER, MARKER).replace("heianColorCanvas", "hakalienColorCanvas")
+        migrated = True
+    if MARKER in text and "hakalienColorCanvas()" in text and "深さが違うときだけ" in text:
+        if migrated:
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(text)
+            print("avatar color names aligned")
+        else:
+            print("avatar color patch already applied")
         return 0
     if OLD_CANVAS not in text or OLD_DRAW not in text:
         print("avatar color patch did not match Face.cpp", file=sys.stderr)

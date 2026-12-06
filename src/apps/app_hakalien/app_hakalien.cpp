@@ -1,4 +1,4 @@
-// ネオ平安京エイリアン
+// stackchan-HAKAlien
 //
 // 2 台を、青帯の検非違使と赤帯の副使に割り当てる。
 // 正面（ヨー 0）を北とする。左右は 45°、前後は正面のまま。
@@ -19,7 +19,7 @@
 #include <cstring>
 #include <mutex>
 
-#include "app_heian.h"
+#include "app_hakalien.h"
 #include "command.h"
 #include "yaw_position.h"
 
@@ -49,7 +49,7 @@ std::mutex gSayMu;
 char gSay[kSayCap + 1] = {};
 uint16_t gSayN = 0;
 uint32_t gSayUntil = 0;
-char gDeviceName[24] = "StackChanHeian-????";
+char gDeviceName[24] = "StackChanHakalien-????";
 bool gBadgeInstalled = false;
 
 m5avatar::Avatar gAvatar;
@@ -185,7 +185,7 @@ void applyRole(RoleId role) {
     } else if (role == RoleId::Red) {
         label = "red";
     }
-    Serial.printf("[heian] role=%s\n", label);
+    Serial.printf("[hakalien] role=%s\n", label);
 }
 
 void clearSay() {
@@ -205,7 +205,7 @@ void latchSay(const char* text, uint16_t sayN, uint32_t now) {
         gSayUntil = now + kSayMs;
     }
     gSayN = sayN;
-    Serial.printf("[heian] say n=%u\n", static_cast<unsigned>(sayN));
+    Serial.printf("[hakalien] say n=%u\n", static_cast<unsigned>(sayN));
 }
 
 void releaseTorque() {
@@ -304,12 +304,12 @@ void installBadge() {
 void loadDeviceName() {
     uint8_t mac[6] = {};
     esp_read_mac(mac, ESP_MAC_BT);
-    snprintf(gDeviceName, sizeof(gDeviceName), "StackChanHeian-%02X%02X", mac[4], mac[5]);
+    snprintf(gDeviceName, sizeof(gDeviceName), "StackChanHakalien-%02X%02X", mac[4], mac[5]);
 }
 
 void startBle() {
     if (!BLE.begin(gDeviceName)) {
-        Serial.println("[heian] ble begin failed");
+        Serial.println("[hakalien] ble begin failed");
         return;
     }
     BLE.setMTU(185);
@@ -322,7 +322,7 @@ void startBle() {
             std::lock_guard<std::mutex> lock(gMu);
             gLinked = true;
         }
-        Serial.println("[heian] ble connected");
+        Serial.println("[hakalien] ble connected");
     });
     server.onDisconnect([](BLEServer&, const BLEConnInfo&, uint8_t) {
         {
@@ -331,7 +331,7 @@ void startBle() {
             gStopRequested = true;
             gRxFresh = false;
         }
-        Serial.println("[heian] ble disconnected");
+        Serial.println("[hakalien] ble disconnected");
     });
     server.advertiseOnDisconnect(true);
 
@@ -356,17 +356,17 @@ void startBle() {
     });
 
     if (!server.start()) {
-        Serial.println("[heian] ble server start failed");
+        Serial.println("[hakalien] ble server start failed");
         return;
     }
     BLEAdvertising advertising = BLE.getAdvertising();
     advertising.addServiceUUID(serviceUuid);
     advertising.setScanResponse(true);
     if (!BLE.startAdvertising()) {
-        Serial.println("[heian] ble advertise failed");
+        Serial.println("[hakalien] ble advertise failed");
         return;
     }
-    Serial.printf("[heian] advertising %s\n", gDeviceName);
+    Serial.printf("[hakalien] advertising %s\n", gDeviceName);
 }
 
 const char* dirName(DirId dir) {
@@ -397,15 +397,15 @@ const char* actName(ActId act) {
 
 }  // namespace
 
-const char* AppHeian::name() const {
-    return "heian";
+const char* AppHakalien::name() const {
+    return "hakalien";
 }
 
-const char* AppHeian::label() const {
-    return "ネオ平安京エイリアン";
+const char* AppHakalien::label() const {
+    return "stackchan-HAKAlien";
 }
 
-void AppHeian::onOpen() {
+void AppHakalien::onOpen() {
     releaseTorque();
     stackchanYawUsePosition();
     // モーションタスクが角度制限を戻すまで待つ。rotateX は呼ばない。
@@ -425,10 +425,10 @@ void AppHeian::onOpen() {
     gAvatar.start(16);
     applyFace(FaceId::Sleepy);
     startBle();
-    Serial.println("[heian] ready");
+    Serial.println("[hakalien] ready");
 }
 
-void AppHeian::onRunning() {
+void AppHakalien::onRunning() {
     const uint32_t now = millis();
 
     bool stopRequested = false;
@@ -454,7 +454,7 @@ void AppHeian::onRunning() {
     if (stopRequested) {
         applyRole(RoleId::None);
         applyIdle();
-        Serial.println("[heian] stop (disconnect)");
+        Serial.println("[hakalien] stop (disconnect)");
     } else if (rxFresh) {
         PoseCommand cmd{};
         RoleId role = RoleId::None;
@@ -462,7 +462,7 @@ void AppHeian::onRunning() {
             const bool changed = !gHolding || cmd.dir != gDir || cmd.act != gAct || cmd.face != gAppliedFace;
             applyPose(cmd, rxAt);
             if (changed) {
-                Serial.printf("[heian] dir=%s act=%s face=%u yaw=%d\n", dirName(cmd.dir), actName(cmd.act),
+                Serial.printf("[hakalien] dir=%s act=%s face=%u yaw=%d\n", dirName(cmd.dir), actName(cmd.act),
                               static_cast<unsigned>(cmd.face), gHeldYaw);
             }
             logged = true;
@@ -471,18 +471,18 @@ void AppHeian::onRunning() {
             logged = true;
         }
         if (!logged) {
-            Serial.printf("[heian] reject %u bytes\n", static_cast<unsigned>(rxLen));
+            Serial.printf("[hakalien] reject %u bytes\n", static_cast<unsigned>(rxLen));
         }
     } else if (gHolding && static_cast<uint32_t>(now - gLastCommandMs) > kCommandTimeoutMs) {
         applyIdle();
-        Serial.println("[heian] stop (timeout)");
+        Serial.println("[hakalien] stop (timeout)");
     }
 
     refreshNod(now);
     refreshMouth(now);
 }
 
-void AppHeian::onClose() {
+void AppHakalien::onClose() {
     {
         std::lock_guard<std::mutex> lock(gMu);
         gLinked = false;
@@ -499,5 +499,5 @@ void AppHeian::onClose() {
     if (BLE) {
         BLE.end();
     }
-    Serial.println("[heian] closed");
+    Serial.println("[hakalien] closed");
 }

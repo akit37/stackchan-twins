@@ -1,4 +1,4 @@
-#include "app_heian.h"
+#include "app_hakalien.h"
 
 // RGB565。余白はホームの背景色。
 namespace {
@@ -2873,6 +2873,6 @@ const AppIcon kIcon{kPixels, kW, kH};
 
 }  // namespace
 
-const AppIcon* AppHeian::icon() const {
+const AppIcon* AppHakalien::icon() const {
     return &kIcon;
 }

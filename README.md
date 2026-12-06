@@ -1,6 +1,10 @@
 # StackChan Twins
 
-M5Stack 製品版スタックチャン (K151 / CoreS3) 用のファームウェアです。ホームからアプリを 1 つ開きます。アプリは Tank と平安京です。Tank は 2 台を向かい合わせに置き、それぞれのヨーサーボの連続回転で左右の輪を回します。平安京は、ネオ平安京エイリアンの検非違使と副使の向きを、2 台の首の角度で出します。
+M5Stack 製品版スタックチャン (K151 / CoreS3) 用のファームウェアです。1台のmacから、2台のスタックチャンにBluetoothで同時接続して制御します。
+
+ホームからアプリを 1 つ開きます。アプリは 「stackchan-DealTank」 と「ネオ平安京エイリアン」です。Tank は 2 台を向かい合わせに置き、それぞれのヨーサーボの連続回転で左右の輪を回します。平安京は、ネオ平安京エイリアンの検非違使と副使の向きを、2 台の首の角度で出します。
+
+2台のスタックチャンで同じアプリを起動し、mac側でwebサービスを起動し、ブラウザから制御アプリを起動して、2台のスタックチャンをBluetoothで接続して役割をアサインしてください。
 
 公式ファームウェアのフォークではありません。連続回転の止め方は [@Yeq6X](https://github.com/Yeq6X) 氏の [stackchan-strider](https://github.com/Yeq6X/stackchan-strider) の firmware に合わせています。
 
@@ -81,9 +85,15 @@ pio run
 
 ファームウェアは `src/apps/app_<名前>/` に置き、`src/main.cpp` へ `installApp` を 1 行足す。起動時の画面はホームで、左右に滑らしてアプリを選び、タッチして開く。アイコンは `App::icon()` が RGB565 の画像を返すまで、円で出す。戻るボタンは各アプリの顔の描画から `drawHomeBar` する。アバターが画面を毎フレーム描き直すためである。Web は `web/<名前>/` に置き、`web/index.html` の一覧にリンクを足す。Tank の JSON とサーボの動かし方は `src/apps/app_tank/` にある。
 
-## Web
+## Webサービスの起動
 
-ホームは [`web/`](web/) です。`cd web && python3 -m http.server 8000` のあと、Chrome で <http://localhost:8000/> を開く。Tank は <http://localhost:8000/tank/>、平安京は <http://localhost:8000/heian/> です。
+ホームは [`web/`](web/) です。
+
+`cd web && python3 -m http.server 8000` のあと、
+Chrome で <http://localhost:8000/> を開く。
+
+Tank は <http://localhost:8000/tank/>、
+平安京は <http://localhost:8000/heian/> です。
 
 Tank の画面は、先にスキャンして左舷と右舷へ接続し、両方つながると操作画面になる。中央のジョイスティックと、左右舷それぞれのスティックがあります。動かした方に、もう一方のノブも追従します。各機体の画面左下に BLE 名が出ます。接続すると、おでこに「左舷」「右舷」が出ます。横向きの画面で上で前進、下で後退、中央スティックの左右で旋回です。画面の数字は両舷とも前進がプラスです。向かい合わせに置くので、右舷へ送る `yaw_speed` だけ符号を反転します。機体側の正は、どちらもヨーの反時計回りです。設定は保存しません。開き方と表情の決まりは [web/tank/README.md](web/tank/README.md) にあります。送る JSON は Tank アプリのコマンドと同じです。
 
@@ -101,6 +111,9 @@ Tank の画面は、先にスキャンして左舷と右舷へ接続し、両方
 
 Tank を使った機体は、ヨーの角度制限がホイール用の 0 になっています。平安京を開くと、NVS の名前空間 `tank` に残した `yaw_min` / `yaw_max` へ戻してから角度で向けます。控えが無いときは 0..1000 を書きます。
 
+※なお、副使への指示に対する動き、また音声による指示については、デバックが完了していません。
+
 ## 謝辞
 
-このプロジェクトは、[@Yeq6X](https://github.com/Yeq6X) 氏の [stackchan-strider](https://github.com/Yeq6X/stackchan-strider) にインスパイアされて作りました。
+このプロジェクトは、[@Yeq6X](https://github.com/Yeq6X) 氏の [stackchan-strider](https://github.com/Yeq6X/stackchan-strider) および子供の頃に遊んだ「平安京エイリアン」にインスパイアされて作りました。
+

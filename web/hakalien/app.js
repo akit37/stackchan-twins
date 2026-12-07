@@ -30,10 +30,10 @@ const disconnectButton = document.querySelector("#disconnect");
 const deviceList = document.querySelector("#devices");
 const emptyEl = document.querySelector("#empty");
 const liveEl = document.querySelector("#live");
-const playLiveEl = document.querySelector("#play-live");
 const frame = document.querySelector("#game");
 const toGameButton = document.querySelector("#to-game");
-const toSetupButton = document.querySelector("#to-setup");
+const llmCheckButton = document.querySelector("#llm-check");
+const llmStatusEl = document.querySelector("#llm-status");
 
 const found = [];
 const duty = { playing: false, stage: null };
@@ -45,6 +45,11 @@ let sayMemory = { n: 0, text: "", until: 0 };
 let busy = false;
 let timer = 0;
 let linkFault = "";
+let llmReady = false;
+let llmBase = "";
+
+// Same-origin /v1 first (web/serve.py), then direct LM Studio if CORS is enabled.
+const LLM_CANDIDATES = ["", "http://127.0.0.1:1234", "http://localhost:1234"];
 
 function setStatus(text) {
     statusEl.textContent = text;
@@ -134,16 +139,82 @@ function snapshot() {
 function renderLive(shot) {
     const text = `${describe("blue", shot.blue, "")}　／　${describe("red", shot.red, shot.line)}`;
     liveEl.textContent = text;
-    playLiveEl.textContent = text;
+    try {
+        frame.contentWindow && frame.contentWindow.postMessage({ type: "hakalien-live", text }, "*");
+    } catch (_err) {}
 }
 
 function showGame() {
     document.body.classList.add("playing");
+    syncLlmToGame();
+    renderLive(snapshot());
     frame.focus();
 }
 
 function showSetup() {
     document.body.classList.remove("playing");
+}
+
+function setLlmStatus(text, kind) {
+    llmStatusEl.textContent = text;
+    llmStatusEl.classList.remove("ok", "ng");
+    if (kind) {
+        llmStatusEl.classList.add(kind);
+    }
+}
+
+function syncLlmToGame() {
+    const instance = game();
+    if (instance && typeof instance.setLlmAvailable === "function") {
+        instance.setLlmAvailable(llmReady, llmBase);
+    }
+}
+
+function llmLabel(base) {
+    return base ? base : "このページ経由（/v1）";
+}
+
+async function probeLlm(base) {
+    const ctrl = new AbortController();
+    const timerId = setTimeout(() => ctrl.abort(), 2500);
+    try {
+        const res = await fetch(`${base}/v1/models`, { signal: ctrl.signal });
+        if (!res.ok) {
+            throw new Error("http " + res.status);
+        }
+        await res.json();
+        return true;
+    } finally {
+        clearTimeout(timerId);
+    }
+}
+
+async function checkLlm() {
+    llmCheckButton.disabled = true;
+    setLlmStatus("確認中…", null);
+    llmReady = false;
+    llmBase = "";
+    try {
+        for (const base of LLM_CANDIDATES) {
+            try {
+                await probeLlm(base);
+                llmReady = true;
+                llmBase = base;
+                setLlmStatus("接続OK（" + llmLabel(base) + "）", "ok");
+                return;
+            } catch (_err) {
+                // try next candidate
+            }
+        }
+        setLlmStatus(
+            "接続できません。LM Studio を起動したうえで、cd web && python3 serve.py で開き直すか、LM Studio の Server Settings で Enable CORS をオンにしてください。",
+            "ng"
+        );
+    } finally {
+        llmCheckButton.disabled = false;
+        syncLlmToGame();
+        llmCheckButton.blur();
+    }
 }
 
 function payloadFor(role, pose, say) {
@@ -494,10 +565,16 @@ async function disconnectAll() {
 
 scanButton.addEventListener("click", scan);
 disconnectButton.addEventListener("click", disconnectAll);
+llmCheckButton.addEventListener("click", checkLlm);
 toGameButton.addEventListener("click", showGame);
-toSetupButton.addEventListener("click", showSetup);
+window.addEventListener("message", (event) => {
+    if (event.source !== frame.contentWindow) return;
+    if (event.data && event.data.type === "hakalien-setup") showSetup();
+});
 frame.addEventListener("load", () => {
+    syncLlmToGame();
     if (document.body.classList.contains("playing")) {
+        renderLive(snapshot());
         frame.focus();
     }
 });

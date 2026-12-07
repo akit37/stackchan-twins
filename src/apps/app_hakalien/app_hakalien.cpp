@@ -307,11 +307,36 @@ void loadDeviceName() {
     snprintf(gDeviceName, sizeof(gDeviceName), "StackChanHakalien-%02X%02X", mac[4], mac[5]);
 }
 
+// macOS は BLE 公開アドレスに旧ローカル名を結びつける。
+// アプリ固有の静的ランダムアドレスにすると、新しい名前で覚え直す。
+void bindBleAddress() {
+    uint8_t mac[6] = {};
+    esp_read_mac(mac, ESP_MAC_BT);
+    uint8_t rnd[6] = {};
+    // LSB-first。salt は Heian 時代の公開アドレスとずらす。
+    const uint8_t salt[6] = {0x01, '1', 'A', 'K', 'A', 'H'};
+    for (int i = 0; i < 6; ++i) {
+        rnd[i] = mac[5 - i] ^ salt[i];
+    }
+    rnd[5] = static_cast<uint8_t>((rnd[5] & 0x3F) | 0xC0);
+    const BTAddress addr(rnd, BTAddress::Random);
+    if (!BLE.setOwnAddress(addr)) {
+        Serial.println("[hakalien] ble set address failed");
+        return;
+    }
+    if (!BLE.setOwnAddressType(BTAddress::Random)) {
+        Serial.println("[hakalien] ble set address type failed");
+        return;
+    }
+    Serial.printf("[hakalien] ble addr %s\n", addr.toString().c_str());
+}
+
 void startBle() {
     if (!BLE.begin(gDeviceName)) {
         Serial.println("[hakalien] ble begin failed");
         return;
     }
+    bindBleAddress();
     BLE.setMTU(185);
 
     static const BLEUUID serviceUuid(kServiceUuid);
@@ -360,6 +385,7 @@ void startBle() {
         return;
     }
     BLEAdvertising advertising = BLE.getAdvertising();
+    advertising.setName(gDeviceName);
     advertising.addServiceUUID(serviceUuid);
     advertising.setScanResponse(true);
     if (!BLE.startAdvertising()) {
@@ -421,10 +447,11 @@ void AppHakalien::onOpen() {
     gAppliedFace = FaceId::Neutral;
     loadDeviceName();
     installBadge();
+    // 顔より先に広告する。スキャンで名前が出るようにする。
+    startBle();
     // 16bit にすると、おでこの帯を青と赤で描ける。顔の地は白、背景は黒のまま。
     gAvatar.start(16);
     applyFace(FaceId::Sleepy);
-    startBle();
     Serial.println("[hakalien] ready");
 }
 

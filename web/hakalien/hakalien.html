@@ -11,63 +11,45 @@
       --gold: #e2b657;
       --line: #6d5828;
       --blood: #c44536;
+      --side: 300px;
+      --board-aspect: 588 / 566;
     }
 
     * { box-sizing: border-box; }
 
     html, body {
       margin: 0;
+      height: 100%;
+      overflow: hidden;
       background: #000;
       color: var(--ink);
       font-family: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Times New Roman", serif;
-      min-height: 100%;
-    }
-
-    body {
-      display: flex;
-      justify-content: center;
-      padding: 14px 10px 28px;
     }
 
     button, input { font-family: inherit; }
 
     .cabinet {
-      width: min(640px, 100%);
-      position: relative;
-    }
-
-    .titleline {
-      text-align: center;
-      letter-spacing: 0.42em;
-      font-size: 15px;
-      color: var(--gold);
-      padding: 2px 0 6px;
-    }
-
-    .hud {
       display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-      padding: 4px 2px 8px;
-      border-top: 1px solid var(--gold);
-      border-bottom: 1px solid var(--line);
-      font-size: 14px;
-      letter-spacing: 0.04em;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
     }
 
-    .hud b {
-      font-family: "Courier New", ui-monospace, monospace;
-      font-weight: 700;
-      color: #fff;
-      letter-spacing: 0;
+    .board-wrap {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      padding: 8px;
     }
-
-    .hud .warn b { color: var(--blood); }
 
     .screen {
       position: relative;
-      margin-top: 8px;
+      aspect-ratio: var(--board-aspect);
+      width: min(100%, calc((100dvh - 16px) * 588 / 566));
+      height: auto;
+      max-height: calc(100dvh - 16px);
       border: 2px solid var(--gold);
       outline: 1px solid var(--line);
       outline-offset: 2px;
@@ -78,7 +60,7 @@
     canvas {
       display: block;
       width: 100%;
-      height: auto;
+      height: 100%;
       image-rendering: pixelated;
       cursor: crosshair;
     }
@@ -114,24 +96,83 @@
 
     .bubble[hidden] { display: none; }
 
-    .heard {
-      min-height: 1.2em;
-      margin-top: 8px;
-      color: var(--dim);
+    .side {
+      flex: 0 0 var(--side);
+      width: var(--side);
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 10px 12px 12px;
+      border-left: 1px solid var(--line);
+      background: #070706;
+      overflow: auto;
+    }
+
+    .side-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .titleline {
+      flex: 1;
+      min-width: 0;
+      text-align: center;
+      letter-spacing: 0.18em;
+      font-size: 12px;
+      color: var(--gold);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hud {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px 10px;
+      padding: 6px 0;
+      border-top: 1px solid var(--gold);
+      border-bottom: 1px solid var(--line);
       font-size: 12px;
       letter-spacing: 0.04em;
     }
 
+    .hud b {
+      font-family: "Courier New", ui-monospace, monospace;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: 0;
+    }
+
+    .hud .warn b { color: var(--blood); }
+
+    .link-live {
+      color: var(--dim);
+      font-size: 10px;
+      line-height: 1.35;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .heard {
+      min-height: 1.1em;
+      color: var(--dim);
+      font-size: 11px;
+      letter-spacing: 0.04em;
+    }
+
     .reply {
-      min-height: 1.5em;
+      min-height: 1.35em;
       color: var(--gold);
-      font-size: 15px;
+      font-size: 13px;
+      line-height: 1.35;
     }
 
     .dock {
       display: flex;
       gap: 6px;
-      margin-top: 4px;
     }
 
     .dock input {
@@ -140,8 +181,8 @@
       background: #000;
       color: var(--ink);
       border: 1px solid var(--line);
-      padding: 7px 8px;
-      font-size: 15px;
+      padding: 6px 7px;
+      font-size: 13px;
       border-radius: 0;
     }
 
@@ -150,7 +191,7 @@
       border-color: var(--gold);
     }
 
-    .dock button, .seals button, .sound, .llm, .pad button {
+    .dock button, .seals button, .sound, .quit, .llm, .pad button {
       background: #000;
       color: var(--ink);
       border: 1px solid var(--line);
@@ -158,140 +199,220 @@
       cursor: pointer;
     }
 
-    .dock button { padding: 0 10px; font-size: 14px; }
+    .dock button { padding: 0 8px; font-size: 12px; }
 
-    .dock button.on, .llm.on {
+    .dock button.on {
       border-color: var(--blood);
       color: #fff;
+    }
+
+    .llm {
+      color: var(--gold);
+      border-color: var(--line);
+    }
+
+    .llm.on {
+      border-color: var(--gold);
+      color: #fff8e0;
+      background: #2a2210;
+    }
+
+    .llm:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      color: var(--dim);
+    }
+
+    #orderInput.llm-echo {
+      color: var(--gold);
+      border-color: var(--gold);
     }
 
     .seals {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 8px;
+      gap: 5px;
     }
 
     .seals button, .llm {
-      padding: 5px 10px;
-      font-size: 14px;
-      letter-spacing: 0.08em;
+      padding: 4px 8px;
+      font-size: 13px;
+      letter-spacing: 0.06em;
     }
 
-    .seals button:hover, .dock button:hover, .llm:hover, .sound:hover {
+    .quit, .sound {
+      position: static;
+      padding: 2px 8px;
+      font-size: 12px;
+      color: var(--dim);
+      flex: 0 0 auto;
+    }
+
+    .llm-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .llm-row .llm {
+      flex: 0 0 auto;
+      white-space: nowrap;
+    }
+
+    .llm-note {
+      font-size: 10px;
+      color: var(--dim);
+      line-height: 1.35;
+    }
+
+    .seals button:hover, .dock button:hover, .sound:hover {
       border-color: var(--gold);
       color: #fff;
     }
 
-    .help {
-      margin: 10px 0 0;
-      color: var(--dim);
-      font-size: 12px;
-      line-height: 1.6;
-      text-align: center;
+    .llm:hover:not(:disabled) {
+      border-color: var(--gold);
+      color: #fff8e0;
     }
 
-    .sound {
-      position: absolute;
-      top: 0;
-      right: 0;
-      padding: 2px 8px;
-      font-size: 12px;
+    .quit:hover { border-color: var(--blood); color: #fff; }
+
+    .help {
+      margin: 2px 0 0;
+      color: var(--dim);
+      font-size: 10px;
+      line-height: 1.45;
+      text-align: left;
     }
 
     .pad {
       display: none;
-      margin-top: 12px;
+      margin-top: 4px;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
 
     .dpad {
       display: grid;
-      grid-template-columns: repeat(3, 48px);
-      grid-template-rows: repeat(3, 40px);
-      gap: 4px;
+      grid-template-columns: repeat(3, 40px);
+      grid-template-rows: repeat(3, 34px);
+      gap: 3px;
     }
 
-    .dpad button, .actions button {
-      font-size: 16px;
-    }
+    .dpad button, .actions button { font-size: 14px; }
 
-    .actions { display: flex; gap: 8px; }
+    .actions { display: flex; gap: 6px; }
 
     .actions button {
-      width: 84px;
-      height: 84px;
-      font-size: 18px;
+      width: 64px;
+      height: 64px;
+      font-size: 16px;
       letter-spacing: 0.12em;
     }
 
-    @media (pointer: coarse), (max-width: 720px) {
+    @media (pointer: coarse) {
       .pad { display: flex; }
+    }
+
+    @media (max-width: 860px) {
+      html, body { overflow: auto; height: auto; }
+      .cabinet {
+        flex-direction: column;
+        height: auto;
+        min-height: 100dvh;
+      }
+      .board-wrap {
+        padding: 8px 8px 0;
+        flex: 0 0 auto;
+      }
+      .screen {
+        width: min(100%, 96vw);
+        height: auto;
+        max-height: none;
+      }
+      .side {
+        flex: 1 1 auto;
+        width: auto;
+        border-left: 0;
+        border-top: 1px solid var(--line);
+      }
     }
   </style>
 </head>
 <body>
   <div class="cabinet">
-    <button type="button" id="btnSound" class="sound">音 入</button>
-    <div class="titleline">stackchan-HAKAlien</div>
-    <div class="hud">
-      <span>得点 <b id="scoreVal">000000</b></span>
-      <span>最高 <b id="highVal">000000</b></span>
-      <span>第<b id="stageVal">1</b>面</span>
-      <span>残 <b id="livesVal">●●●</b></span>
-      <span id="timeWrap">刻 <b id="timeVal">3:00</b></span>
-    </div>
-
-    <div class="screen" id="screen">
-      <canvas id="gameCanvas"></canvas>
-      <div id="bubble" class="bubble" hidden></div>
-      <div class="scan"></div>
-    </div>
-
-    <div class="heard" id="heard"></div>
-    <div class="reply" id="reply">副使は指令を待っています</div>
-
-    <div class="dock">
-      <input id="orderInput" type="text" maxlength="48" autocomplete="off" autocapitalize="off" spellcheck="false"
-             placeholder="指令（掘れ / そこを埋めて / 七条へ / 挟め）" aria-label="副使への指令">
-      <button type="button" id="btnSend">伝える</button>
-      <button type="button" id="btnMic" aria-pressed="false">マイク</button>
-    </div>
-
-    <div class="seals">
-      <button type="button" data-order="ついて来い">つけ</button>
-      <button type="button" data-order="穴を掘れ">掘れ</button>
-      <button type="button" data-order="埋めろ">埋めろ</button>
-      <button type="button" data-order="挟み撃ち">挟め</button>
-      <button type="button" data-order="待て">待て</button>
-      <button type="button" data-order="おまかせ">おまかせ</button>
-      <button type="button" id="btnLlm" class="llm" aria-pressed="false" title="解釈できない言い回しだけ、手元の LM Studio に聞きます">言葉係</button>
-    </div>
-
-    <div class="pad">
-      <div class="dpad">
-        <span></span>
-        <button type="button" id="btnUp" aria-label="上">▲</button>
-        <span></span>
-        <button type="button" id="btnLeft" aria-label="左">◀</button>
-        <span></span>
-        <button type="button" id="btnRight" aria-label="右">▶</button>
-        <span></span>
-        <button type="button" id="btnDown" aria-label="下">▼</button>
-        <span></span>
-      </div>
-      <div class="actions">
-        <button type="button" id="btnDig">掘</button>
-        <button type="button" id="btnFill">埋</button>
+    <div class="board-wrap">
+      <div class="screen" id="screen">
+        <canvas id="gameCanvas"></canvas>
+        <div id="bubble" class="bubble" hidden></div>
+        <div class="scan"></div>
       </div>
     </div>
 
-    <p class="help">
-      矢印かWASDで移動。Zかスペースで前方を掘る。Xで埋める。掘ると埋めは別の手です。<br>
-      青衿があなた、灰のロボ（赤帯）が副使。大路は一条から七条、一筋から七筋。<br>
-      指令は声でも下の欄でも。欄にいるときはEscか画面をクリックすると足が動きます。
-    </p>
+    <aside class="side">
+      <div class="side-top">
+        <button type="button" id="btnSetup" class="quit">設定</button>
+        <button type="button" id="btnQuit" class="quit">終了</button>
+        <div class="titleline">HAKAlien</div>
+        <button type="button" id="btnSound" class="sound">音 入</button>
+      </div>
+      <div class="link-live" id="linkLive">青帯 —　赤帯 —</div>
+      <div class="hud">
+        <span>得点 <b id="scoreVal">000000</b></span>
+        <span>最高 <b id="highVal">000000</b></span>
+        <span>第<b id="stageVal">1</b>面</span>
+        <span>青帯 <b id="playerLivesVal">●●●</b></span>
+        <span>赤帯 <b id="buddyLivesVal">●●●</b></span>
+        <span id="timeWrap">刻 <b id="timeVal">3:00</b></span>
+      </div>
+
+      <div class="heard" id="heard"></div>
+      <div class="reply" id="reply">副使は指令を待っています</div>
+
+      <div class="dock">
+        <input id="orderInput" type="text" maxlength="48" autocomplete="off" autocapitalize="off" spellcheck="false"
+               placeholder="指令（掘って / 埋めて / 七条へ）" aria-label="副使への指令">
+        <button type="button" id="btnSend">伝える</button>
+        <button type="button" id="btnMic" aria-pressed="false">マイク</button>
+      </div>
+
+      <div class="seals">
+        <button type="button" data-order="ついて来い">つけ</button>
+        <button type="button" data-order="穴を掘って">掘って</button>
+        <button type="button" data-order="埋めて">埋めて</button>
+        <button type="button" data-order="挟み撃ち">挟め</button>
+        <button type="button" data-order="待て">待て</button>
+        <button type="button" data-order="おまかせ">おまかせ</button>
+      </div>
+      <div class="llm-row">
+        <button type="button" id="btnLlm" class="llm" aria-pressed="false" disabled title="設定で LM Studio の接続を確認してください">LLMに頼む</button>
+        <span class="llm-note" id="llmNote">設定で接続確認後に使えます</span>
+      </div>
+
+      <div class="pad">
+        <div class="dpad">
+          <span></span>
+          <button type="button" id="btnUp" aria-label="上">▲</button>
+          <span></span>
+          <button type="button" id="btnLeft" aria-label="左">◀</button>
+          <span></span>
+          <button type="button" id="btnRight" aria-label="右">▶</button>
+          <span></span>
+          <button type="button" id="btnDown" aria-label="下">▼</button>
+          <span></span>
+        </div>
+        <div class="actions">
+          <button type="button" id="btnDig">掘</button>
+          <button type="button" id="btnFill">埋</button>
+        </div>
+      </div>
+
+      <p class="help">
+        矢印/WASD移動。Z・スペースで掘る、Xで埋める。<br>
+        青衿があなた、赤帯ロボが副使。一条〜七条／一筋〜七筋。
+      </p>
+    </aside>
   </div>
 
   <script>
@@ -501,12 +622,13 @@
     /** 声でも文字でも同じ入口。意図だけ返す。 */
     function parseOrder(raw) {
       const text = normalize(raw);
+      // 後に出た語を優先。「埋め戻」は「戻」より fill に取る。
       const tasks = [
         ['hold', ['待て', 'まて', '止まれ', 'とまれ', 'すとっぷ', '動くな', 'そのまま']],
-        ['fill', ['埋め', 'うめ', 'うめて', 'うめろ']],
+        ['fill', ['埋め戻', 'うめもど', '埋め', 'うめ']],
         ['pincer', ['挟', 'はさ', 'ぴんさー', '反対側', '向こう側']],
-        ['follow', ['ついて', '付いて', '来い', 'こい', '戻', '助け']],
-        ['dig', ['掘', '堀', 'ほれ', 'ほる', 'とらっぷ']]
+        ['follow', ['ついて', '付いて', 'つけ', '付け', '来い', 'こい', '戻れ', '戻って', 'もどって', 'もどれ', '助け']],
+        ['dig', ['掘', '堀', 'ほれ', 'ほって', 'ほる', 'とらっぷ']]
       ];
       let kind = null;
       let kindAt = -1;
@@ -533,18 +655,15 @@
         else kind = 'unknown';
       }
 
-      if (there && (kind === 'dig' || kind === 'unknown')) {
-        kind = 'there';
-      } else if (there && kind === 'fill') {
-        kind = 'there';
-      }
-
       let mode = 'dig';
-      if (kind === 'there' && /埋め|うめ/.test(text)) mode = 'fill';
-
+      if (there && (kind === 'dig' || kind === 'fill' || kind === 'unknown')) {
+        kind = 'there';
+        mode = /埋め|うめ/.test(text) ? 'fill' : 'dig';
+      }
       if (kind === 'go' && !dir) kind = 'unknown';
 
-      return { kind, dir, jo, suji, steps, mode, there };
+      const refill = /埋め戻|うめもど/.test(text);
+      return { kind, dir, jo, suji, steps, mode, there, refill };
     }
 
     class Sound {
@@ -583,18 +702,32 @@
         else if (type === 'bury') tone(90, 0.18, 0.08, 'square');
         else if (type === 'break' || type === 'rescue') tone(240, 0.1, 0.05, 'square');
         else if (type === 'die') tone(520, 0.35, 0.06, 'triangle');
-        else if (type === 'clear') {
-          [523, 659, 784].forEach((f, i) => {
+        else if (type === 'clear' || type === 'start') {
+          const notes = type === 'start' ? [392, 523, 659, 784] : [523, 659, 784];
+          notes.forEach((f, i) => {
             const o = this.ctx.createOscillator();
             const g = this.ctx.createGain();
             o.type = 'square';
             o.frequency.value = f;
-            g.gain.setValueAtTime(0.04, t + i * 0.09);
-            g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.09 + 0.12);
+            g.gain.setValueAtTime(0.045, t + i * 0.09);
+            g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.09 + 0.14);
             o.connect(g);
             g.connect(this.ctx.destination);
             o.start(t + i * 0.09);
-            o.stop(t + i * 0.09 + 0.12);
+            o.stop(t + i * 0.09 + 0.14);
+          });
+        } else if (type === 'gameover') {
+          [349, 311, 262, 196].forEach((f, i) => {
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'triangle';
+            o.frequency.value = f;
+            g.gain.setValueAtTime(0.06, t + i * 0.18);
+            g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.18 + 0.28);
+            o.connect(g);
+            g.connect(this.ctx.destination);
+            o.start(t + i * 0.18);
+            o.stop(t + i * 0.18 + 0.28);
           });
         } else if (type === 'ack') tone(660, 0.06, 0.03, 'square');
       }
@@ -607,6 +740,8 @@
         this.ctx = this.canvas.getContext('2d');
         this.keys = {};
         this.llm = false;
+        this.llmAvailable = false;
+        this.llmBase = '';
         this.orderSeq = 0;
         this.lastCmd = '';
         this.lastCmdAt = 0;
@@ -614,7 +749,6 @@
         this.lastSay = -10;
         this.lastSayText = '';
         this.bubble = null;
-        this.invuln = 0;
         this.hitStop = 0;
         this.score = 0;
         this.high = 0;
@@ -622,7 +756,8 @@
           this.high = parseInt(localStorage.getItem('hakalien_high_score') || '0', 10) || 0;
         } catch (e) { /* プライベートモードなど */ }
         this.stage = 1;
-        this.lives = 3;
+        this.playerLives = 3;
+        this.buddyLives = 3;
         this.state = 'TITLE';
         this.shownSec = null;
         this.fit();
@@ -651,7 +786,25 @@
       }
 
       isOpen(c, r) {
-        return this.isRoad(c, r) && this.holes[r][c].level === 0;
+        if (!this.isRoad(c, r) || this.holes[r][c].level !== 0) return false;
+        return !this.freeAlienAt(c, r);
+      }
+
+      dist(c1, r1, c2, r2) {
+        return Math.abs(c1 - c2) + Math.abs(r1 - r2);
+      }
+
+      freeAlienAt(c, r) {
+        return this.aliens.some(a => !a.trapped && a.gx === c && a.gy === r);
+      }
+
+      trappedAt(c, r) {
+        return this.aliens.some(a => a.trapped && a.gx === c && a.gy === r);
+      }
+
+      holdBuddy(b, say) {
+        b.order.kind = 'hold';
+        if (say) this.say(say, 2);
       }
 
       makeOfficer(c, r, dir, speed) {
@@ -661,15 +814,19 @@
           dir, targetGx: c, targetGy: r,
           moving: false, speed,
           digCool: 0, fillCool: 0, trail: [], pause: 0,
-          work: null, path: null
+          work: null, path: null, invuln: 0
         };
+      }
+
+      buddyAlive() {
+        return this.buddyLives > 0;
       }
 
       makeOrder(partial) {
         return Object.assign({
           kind: 'auto', dir: null, jo: null, suji: null, steps: null,
-          mode: 'dig', anchor: null, dug: 0, autoDug: 0,
-          hole: null, arrived: false
+          mode: 'dig', anchor: null, dug: 0, autoDug: 0, hole: null, didFill: false,
+          refill: false, autoDigAt: 0
         }, partial);
       }
 
@@ -681,7 +838,7 @@
         ));
         this.timeLeft = STAGE_LIMIT;
         this.panic = false;
-        this.influx = 0;
+        this.spawnQueue = [];
         this.spawnAcc = 0;
         this.clearTimer = 0;
         this.player = this.makeOfficer(CENTER, CENTER, DIR.right, 118);
@@ -692,23 +849,40 @@
         this.popups = [];
         this.alienSeq = 1;
         this.spawnInitial();
-        this.hadAliens = this.aliens.length > 0;
+        this.hadAliens = this.aliens.length > 0 || this.spawnQueue.length > 0;
+      }
+
+      /** 大路の四隅。開始時・時間切れの発生はここだけ。 */
+      cornerCells() {
+        const a0 = AVENUES[0];
+        const a1 = AVENUES[AVENUES.length - 1];
+        return [
+          { c: a0, r: a0 },
+          { c: a1, r: a0 },
+          { c: a0, r: a1 },
+          { c: a1, r: a1 }
+        ].filter(p => this.isRoad(p.c, p.r));
+      }
+
+      freeCornerSpot() {
+        const free = this.cornerCells().filter(p => {
+          if (this.holes[p.r][p.c].level >= HOLE_MAX) return false;
+          if (p.c === this.player.gx && p.r === this.player.gy) return false;
+          if (this.buddyAlive() && p.c === this.buddy.gx && p.r === this.buddy.gy) return false;
+          if (this.aliens.some(a => a.gx === p.c && a.gy === p.r)) return false;
+          return true;
+        });
+        return free.length ? free[Math.floor(Math.random() * free.length)] : null;
+      }
+
+      enqueueSpawns(count, speed) {
+        for (let i = 0; i < count; i++) this.spawnQueue.push(speed);
       }
 
       spawnInitial() {
-        const rng = mulberry32(this.stage * 4219 + 3);
-        const pts = [];
-        for (const r of AVENUES) {
-          for (const c of AVENUES) {
-            if (Math.abs(c - CENTER) + Math.abs(r - CENTER) <= 3) continue;
-            pts.push({ c, r });
-          }
-        }
-        const spots = shuffle(pts, rng);
-        for (let i = 0; i < this.tuning.aliens; i++) {
-          const p = spots[i % spots.length];
-          this.aliens.push(this.makeAlien(p.c, p.r, this.tuning.alienSpeed, i));
-        }
+        // 面の個体数は常に4以上。四隅から順に出す。
+        this.enqueueSpawns(this.tuning.aliens, this.tuning.alienSpeed);
+        this.spawnAcc = 0.5;
       }
 
       makeAlien(c, r, speed, n) {
@@ -729,27 +903,32 @@
 
       startNewGame() {
         this.score = 0;
-        this.lives = 3;
+        this.playerLives = 3;
+        this.buddyLives = 3;
         this.stage = 1;
-        this.invuln = 1.4;
         this.hitStop = 0;
         this.state = 'PLAYING';
         this.initStage();
+        this.player.invuln = 1.4;
+        this.buddy.invuln = 1.4;
         this.buddy.order = this.makeOrder({ kind: 'auto' });
-        this.say('参ります。埋めは拙者が引き受けます', 2);
+        this.sound.play('start');
+        this.say('参ります。おまかせで参ります', 2);
         this.updateHud(true);
       }
 
       returnToTitle() {
         this.score = 0;
-        this.lives = 3;
+        this.playerLives = 3;
+        this.buddyLives = 3;
         this.stage = 1;
-        this.invuln = 0;
         this.hitStop = 0;
         this.state = 'TITLE';
         this.keys = {};
         this.bubble = null;
         this.initStage();
+        if (this.player) this.player.invuln = 0;
+        if (this.buddy) this.buddy.invuln = 0;
         const reply = document.getElementById('reply');
         if (reply) reply.textContent = '副使は指令を待っています';
         this.updateHud(true);
@@ -757,13 +936,31 @@
 
       nextStage() {
         this.stage++;
-        this.invuln = 1.4;
         this.hitStop = 0;
         this.initStage();
         this.state = 'PLAYING';
-        this.buddy.order = this.makeOrder({ kind: 'auto' });
-        this.say('第' + this.stage + '面です。気を引き締めて', 2);
+        this.player.invuln = 1.4;
+        if (this.buddyAlive()) {
+          this.buddy.invuln = 1.4;
+          this.buddy.order = this.makeOrder({ kind: 'auto' });
+          this.say('第' + this.stage + '面です。おまかせで参ります', 2);
+        } else {
+          this.say('第' + this.stage + '面です。単独で参ります', 2);
+        }
         this.sound.play('clear');
+        this.updateHud(true);
+      }
+
+      gameOver() {
+        this.state = 'GAMEOVER';
+        this.hitStop = 0;
+        if (this.player) this.player.work = null;
+        if (this.buddy) {
+          this.buddy.work = null;
+          this.buddy.path = null;
+        }
+        this.sound.play('gameover');
+        this.say('力尽きました', 2);
         this.updateHud(true);
       }
 
@@ -781,7 +978,8 @@
 
       update(dt) {
         this.time += dt;
-        if (this.invuln > 0) this.invuln -= dt;
+        if (this.player && this.player.invuln > 0) this.player.invuln -= dt;
+        if (this.buddy && this.buddy.invuln > 0) this.buddy.invuln -= dt;
         this.decayFx(dt);
 
         if (this.state === 'TITLE') {
@@ -801,7 +999,7 @@
 
         this.timeLeft -= dt;
         this.updatePlayer(dt);
-        this.updateBuddy(dt);
+        if (this.buddyAlive()) this.updateBuddy(dt);
         this.updateAliens(dt);
         this.checkHits();
         this.checkInflux(dt);
@@ -948,7 +1146,7 @@
         let best = 99;
         for (const a of this.aliens) {
           if (a.trapped) continue;
-          const d = Math.abs(a.gx - c) + Math.abs(a.gy - r);
+          const d = this.dist(a.gx, a.gy, c, r);
           if (d < best) best = d;
         }
         return best;
@@ -1056,9 +1254,7 @@
       decideHold(b) {
         const c = b.gx + b.dir.x;
         const r = b.gy + b.dir.y;
-        if (this.isRoad(c, r) && this.aliens.some(a => a.trapped && a.gx === c && a.gy === r)) {
-          this.beginWork(b, c, r, 'fill');
-        }
+        if (this.isRoad(c, r) && this.trappedAt(c, r)) this.beginWork(b, c, r, 'fill');
       }
 
       decideFollow(b, near) {
@@ -1076,36 +1272,21 @@
 
       decideGo(b) {
         const o = b.order;
-        if (o.steps === 0) {
-          o.kind = 'hold';
-          this.say('参り着きました', 2);
-          return;
-        }
+        if (o.steps === 0) return this.holdBuddy(b, '参り着きました');
         const d = o.dir || b.dir;
         const c = b.gx + d.x;
         const r = b.gy + d.y;
         if (this.alienDist(c, r) <= 1) return;
-        if (!this.isOpen(c, r)) {
-          o.kind = 'hold';
-          this.say('これ以上は行けませぬ', 2);
-          return;
-        }
+        if (!this.isOpen(c, r)) return this.holdBuddy(b, 'これ以上は行けませぬ');
         this.step(b, c, r, false);
         if (o.steps != null) o.steps -= 1;
       }
 
       decideGoto(b) {
-        const o = b.order;
         const goal = this.gotoCell(b);
-        if (!goal) {
-          o.kind = 'hold';
-          this.say('その大路は閉ざされております', 2);
-          return;
-        }
+        if (!goal) return this.holdBuddy(b, 'その大路は閉ざされております');
         if (b.gx === goal.c && b.gy === goal.r) {
-          o.kind = 'hold';
-          this.say(this.placeName(goal.c, goal.r) + 'に着きました', 2);
-          return;
+          return this.holdBuddy(b, this.placeName(goal.c, goal.r) + 'に着きました');
         }
         this.walkToward(b, goal.c, goal.r, null);
       }
@@ -1115,8 +1296,7 @@
         if (o.jo != null && o.suji != null) {
           const c = AVENUES[o.suji];
           const r = AVENUES[o.jo];
-          if (this.isRoad(c, r)) return { c, r };
-          return null;
+          return this.isRoad(c, r) ? { c, r } : null;
         }
         let best = null;
         let bestD = Infinity;
@@ -1125,7 +1305,7 @@
             if (!this.isRoad(c, r)) continue;
             if (o.jo != null && r !== AVENUES[o.jo]) continue;
             if (o.suji != null && c !== AVENUES[o.suji]) continue;
-            const d = Math.abs(c - b.gx) + Math.abs(r - b.gy);
+            const d = this.dist(c, r, b.gx, b.gy);
             if (d < bestD) {
               bestD = d;
               best = { c, r };
@@ -1136,159 +1316,213 @@
       }
 
       decideFill(b) {
+        // 一回の指示で埋める穴は一個。落ちた敵を優先し、空き穴は隣だけ。
+        if (b.order && b.order.didFill) return this.holdBuddy(b);
         const trapped = this.urgentTrapped();
         if (trapped) {
           this.beginWork(b, trapped.gx, trapped.gy, 'fill');
           return;
         }
-        const focus = this.fillCampFocus();
-        if (!focus) {
-          this.decideFollow(b, 4);
-          return;
-        }
-        const dist = Math.abs(b.gx - focus.c) + Math.abs(b.gy - focus.r);
-        if (dist === 2) return;
-        const camp = this.campCell(b, focus.c, focus.r);
-        if (!camp) return;
-        if (camp.c === b.gx && camp.r === b.gy) return;
-        this.walkToward(b, camp.c, camp.r, null);
+        const hole = this.adjacentEmptyHole(b);
+        if (!hole) return this.holdBuddy(b, 'そばに埋め戻す穴がございませぬ');
+        this.beginWork(b, hole.c, hole.r, 'fill');
       }
 
-      fillCampFocus() {
-        const p = this.player;
-        const fc = p.gx + p.dir.x;
-        const fr = p.gy + p.dir.y;
-        if (this.isRoad(fc, fr) && this.holes[fr][fc].level > 0) return { c: fc, r: fr };
-        let best = null;
-        let bestD = Infinity;
-        for (let r = 0; r < GRID; r++) {
-          for (let c = 0; c < GRID; c++) {
-            if (this.holes[r][c].level < HOLE_MAX) continue;
-            const d = Math.abs(c - this.buddy.gx) + Math.abs(r - this.buddy.gy);
-            if (d < bestD) {
-              bestD = d;
-              best = { c, r };
-            }
-          }
+      adjacentEmptyHole(b) {
+        for (const d of DIRS) {
+          const c = b.gx + d.x;
+          const r = b.gy + d.y;
+          if (!this.isRoad(c, r) || this.holes[r][c].level <= 0) continue;
+          if (this.freeAlienAt(c, r)) continue;
+          return { c, r };
         }
-        return best;
-      }
-
-      campCell(b, c, r) {
-        let best = null;
-        let bestPath = Infinity;
-        for (let rr = 0; rr < GRID; rr++) {
-          for (let cc = 0; cc < GRID; cc++) {
-            if (!this.isOpen(cc, rr)) continue;
-            const md = Math.abs(cc - c) + Math.abs(rr - r);
-            if (md !== 2) continue;
-            const path = this.pathTo(b.gx, b.gy, (x, y) => x === cc && y === rr, null);
-            if (path && path.length < bestPath) {
-              bestPath = path.length;
-              best = { c: cc, r: rr };
-            }
-          }
-        }
-        return best;
+        return null;
       }
 
       decideThereFill(b) {
         const a = b.order.anchor;
         if (!a || !this.isRoad(a.c, a.r) || this.holes[a.r][a.c].level <= 0) {
-          b.order.kind = 'hold';
-          this.say('そこに穴はありませぬ', 2);
-          return;
+          return this.holdBuddy(b, 'そこに穴はありませぬ');
         }
         this.beginWork(b, a.c, a.r, 'fill');
       }
 
+      /** 進行中の掘り穴を続ける。使えなければ false。 */
+      resumeDigHole(b, careful) {
+        const o = b.order;
+        if (!o.hole) return false;
+        const { c, r } = o.hole;
+        if (!this.isRoad(c, r) || this.holes[r][c].level >= HOLE_MAX || this.freeAlienAt(c, r)) {
+          o.hole = null;
+          return false;
+        }
+        const stand = this.dist(b.gx, b.gy, c, r) === 1
+          ? { c: b.gx, r: b.gy, len: 0 }
+          : this.safeStand(b, c, r, !careful);
+        if (!stand || !this.digPreservesRoute(b, c, r, stand)) {
+          o.hole = null;
+          return false;
+        }
+        this.beginWork(b, c, r, 'dig', { careful });
+        return true;
+      }
+
       decideDig(b) {
         const o = b.order;
-        const limit = (o.kind === 'there' || o.dir || o.jo != null || o.suji != null) ? 1 : 3;
-        if (o.dug >= limit) {
-          o.kind = 'hold';
-          this.say('用意ができました', 2);
-          return;
-        }
+        if (o.dug >= 1) return this.holdBuddy(b, '用意ができました');
+
         if (o.kind === 'there' && o.anchor) {
           const a = o.anchor;
-          if (!this.isRoad(a.c, a.r)) {
-            o.kind = 'hold';
-            this.say('そこは街路ではありませぬ', 2);
-            return;
-          }
-          if (this.holes[a.r][a.c].level >= HOLE_MAX) {
-            o.kind = 'hold';
-            this.say('すでに穴でございます', 2);
-            return;
-          }
+          if (!this.isRoad(a.c, a.r)) return this.holdBuddy(b, 'そこは街路ではありませぬ');
+          if (this.holes[a.r][a.c].level >= HOLE_MAX) return this.holdBuddy(b, 'すでに穴でございます');
           this.beginWork(b, a.c, a.r, 'dig');
           return;
         }
-        if (o.hole && this.isRoad(o.hole.c, o.hole.r) && this.holes[o.hole.r][o.hole.c].level < HOLE_MAX) {
-          const occupied = this.aliens.some(a => !a.trapped && a.gx === o.hole.c && a.gy === o.hole.r);
-          if (!occupied) {
-            this.beginWork(b, o.hole.c, o.hole.r, 'dig');
-            return;
-          }
-          o.hole = null;
-        }
+
+        if (this.resumeDigHole(b, true)) return;
+
         const target = this.pickDigTarget(b);
         if (!target) {
-          if (this.pickDigTarget(b, true)) {
-            this.decideFollow(b, 3);
-            return;
-          }
-          o.kind = 'hold';
-          this.say('掘れる街路がございませぬ', 2);
-          return;
+          if (this.pickDigTarget(b, true)) return this.decideFollow(b, 3);
+          return this.holdBuddy(b, '掘れる街路がございませぬ');
         }
         o.hole = { c: target.c, r: target.r };
         this.beginWork(b, target.c, target.r, 'dig');
+      }
+
+      matchesDigFilter(o, b, c, r) {
+        if (o.jo != null && o.suji != null) return c === AVENUES[o.suji] && r === AVENUES[o.jo];
+        if (o.jo != null && r !== AVENUES[o.jo]) return false;
+        if (o.suji != null && c !== AVENUES[o.suji]) return false;
+        if (!o.dir) return true;
+        if (o.dir.x === 1 && c <= b.gx) return false;
+        if (o.dir.x === -1 && c >= b.gx) return false;
+        if (o.dir.y === 1 && r <= b.gy) return false;
+        if (o.dir.y === -1 && r >= b.gy) return false;
+        return true;
       }
 
       pickDigTarget(b, relaxed) {
         const o = b.order;
         const directed = !!(o.dir || o.jo != null || o.suji != null);
         const maxLen = directed ? 24 : 4;
-        let best = null;
-        let bestS = -Infinity;
+        const pool = [];
         for (let r = 0; r < GRID; r++) {
           for (let c = 0; c < GRID; c++) {
             if (!this.isRoad(c, r) || this.holes[r][c].level > 0) continue;
             if ((c === b.gx && r === b.gy) || (c === this.player.gx && r === this.player.gy)) continue;
-            if (o.jo != null && o.suji != null) {
-              if (c !== AVENUES[o.suji] || r !== AVENUES[o.jo]) continue;
-            } else if (o.jo != null && r !== AVENUES[o.jo]) continue;
-            else if (o.suji != null && c !== AVENUES[o.suji]) continue;
-            if (o.dir) {
-              if (o.dir.x === 1 && c <= b.gx) continue;
-              if (o.dir.x === -1 && c >= b.gx) continue;
-              if (o.dir.y === 1 && r <= b.gy) continue;
-              if (o.dir.y === -1 && r >= b.gy) continue;
-            }
+            if (!this.matchesDigFilter(o, b, c, r)) continue;
             if (!relaxed && this.alienDist(c, r) <= 1) continue;
             const stand = this.safeStand(b, c, r, relaxed);
             if (!stand || stand.len > maxLen) continue;
             if (!relaxed && this.alienDist(stand.c, stand.r) <= 1) continue;
-            const s = this.digScore(b, c, r, stand.len);
-            if (s > bestS) {
-              bestS = s;
-              best = { c, r };
-            }
+            if (stand.c === this.player.gx && stand.r === this.player.gy) continue;
+            if (this.holeTooClose(c, r, 3)) continue;
+            if (!this.digPreservesRoute(b, c, r, stand)) continue;
+            pool.push({ c, r, s: this.digScore(b, c, r, stand) });
           }
         }
-        return best;
+        if (!pool.length) return null;
+        pool.sort((a, b2) => b2.s - a.s);
+        if (directed) return pool[0];
+        // 方向なしは近い候補の中からランダム（正面・プレイヤー右への固定バイアスなし）。
+        const cutoff = pool[0].s - 12;
+        const near = pool.filter(p => p.s >= cutoff);
+        return near[Math.floor(Math.random() * near.length)];
       }
 
-      digScore(b, c, r, pathLen) {
-        let s = 40 - pathLen * 8;
-        s -= Math.abs(c - b.gx) + Math.abs(r - b.gy);
-        if (c === b.gx + b.dir.x && r === b.gy + b.dir.y) s += 30;
-        const pc = this.player.gx + this.player.dir.x;
-        const pr = this.player.gy + this.player.dir.y;
-        if (c === pc && r === pr) s += 24;
-        else s -= (Math.abs(c - pc) + Math.abs(r - pr)) * 2;
+      /** 既存の穴と近すぎる（重ね掘り・逃げ道潰し防止）。minDist未満なら近すぎ。 */
+      holeTooClose(c, r, minDist) {
+        for (let rr = 0; rr < GRID; rr++) {
+          for (let cc = 0; cc < GRID; cc++) {
+            if (this.holes[rr][cc].level <= 0) continue;
+            if (cc === c && rr === r) continue;
+            if (this.dist(c, r, cc, rr) < minDist) return true;
+          }
+        }
+        return false;
+      }
+
+      /** 予定の穴を塞いでも、立ち位置から逃げ道とプレイヤーへの経路が残るか。 */
+      digPreservesRoute(b, digC, digR, stand) {
+        const sc = stand.c;
+        const sr = stand.r;
+        let exits = 0;
+        for (const d of DIRS) {
+          const nc = sc + d.x;
+          const nr = sr + d.y;
+          if (this.isPassable(nc, nr, digC, digR, b)) exits += 1;
+        }
+        if (exits < 1) return false;
+        const toPlayer = this.pathTo(
+          sc, sr,
+          (x, y) => x === this.player.gx && y === this.player.gy,
+          { c: digC, r: digR },
+          false
+        );
+        if (!toPlayer) return false;
+        // 落ちた敵の穴の隣へも辿り着ける余地を残す
+        const trapped = this.urgentTrapped();
+        if (trapped) {
+          const atTrapSide = this.dist(sc, sr, trapped.gx, trapped.gy) === 1;
+          const via = this.pathTo(
+            sc, sr,
+            (x, y) => this.dist(x, y, trapped.gx, trapped.gy) === 1 && this.isPassable(x, y, digC, digR, b),
+            { c: digC, r: digR },
+            false
+          );
+          if (!atTrapSide && !via) return false;
+        }
+        // 両隣を塞いだ袋小路など、狭い区画に閉じ込めない
+        return this.reachableOpen(sc, sr, digC, digR, b) >= 12;
+      }
+
+      isPassable(c, r, digC, digR, b) {
+        if (c === digC && r === digR) return false;
+        if (c === b.gx && r === b.gy) return true;
+        if (c === this.player.gx && r === this.player.gy) return true;
+        return this.isOpen(c, r);
+      }
+
+      reachableOpen(sc, sr, digC, digR, b) {
+        const seen = new Set([sc + ',' + sr]);
+        const q = [{ c: sc, r: sr }];
+        let n = 0;
+        while (q.length && n < 64) {
+          const cur = q.shift();
+          n += 1;
+          for (const d of DIRS) {
+            const nc = cur.c + d.x;
+            const nr = cur.r + d.y;
+            const k = nc + ',' + nr;
+            if (seen.has(k) || !this.isPassable(nc, nr, digC, digR, b)) continue;
+            seen.add(k);
+            q.push({ c: nc, r: nr });
+          }
+        }
+        return n;
+      }
+
+      digScore(b, c, r, stand) {
+        let s = 50 - stand.len * 6 - this.dist(c, r, b.gx, b.gy);
+        // 既存穴から離れているほど加点
+        let nearestHole = 99;
+        for (let rr = 0; rr < GRID; rr++) {
+          for (let cc = 0; cc < GRID; cc++) {
+            if (this.holes[rr][cc].level <= 0) continue;
+            nearestHole = Math.min(nearestHole, this.dist(c, r, cc, rr));
+          }
+        }
+        if (nearestHole < 99) s += Math.min(24, (nearestHole - 2) * 8);
+        // 掘ったあとの立ち位置の逃げ道が多いほど加点
+        let exits = 0;
+        for (const d of DIRS) {
+          const nc = stand.c + d.x;
+          const nr = stand.r + d.y;
+          if (this.isPassable(nc, nr, c, r, b)) exits += 1;
+        }
+        s += exits * 10;
+        s += Math.min(20, this.reachableOpen(stand.c, stand.r, c, r, b));
         return s;
       }
 
@@ -1297,7 +1531,7 @@
         let bestD = Infinity;
         for (const a of this.aliens) {
           if (a.trapped) continue;
-          const d = Math.abs(a.gx - c) + Math.abs(a.gy - r);
+          const d = this.dist(a.gx, a.gy, c, r);
           if (d < bestD) {
             bestD = d;
             best = a;
@@ -1317,6 +1551,7 @@
           const sc = c + d.x;
           const sr = r + d.y;
           if (!this.isOpen(sc, sr) && !(sc === b.gx && sr === b.gy)) continue;
+          if (sc === this.player.gx && sr === this.player.gy && !(sc === b.gx && sr === b.gy)) continue;
           if (sc === b.gx && sr === b.gy) return { c: sc, r: sr, len: 0 };
           if (!relaxed && this.alienDist(sc, sr) <= 1) continue;
           const path = this.pathTo(b.gx, b.gy, (x, y) => x === sc && y === sr, { c, r }, !relaxed);
@@ -1328,20 +1563,22 @@
         return best;
       }
 
-      beginWork(b, c, r, mode) {
-        const careful = mode === 'dig';
-        if (Math.abs(b.gx - c) + Math.abs(b.gy - r) === 1) {
+      beginWork(b, c, r, mode, opts) {
+        const careful = opts && opts.careful != null ? opts.careful : mode === 'dig';
+        if (this.dist(b.gx, b.gy, c, r) === 1) {
           if (careful && this.alienDist(b.gx, b.gy) <= 1) return;
+          if (mode === 'dig' && !this.digPreservesRoute(b, c, r, { c: b.gx, r: b.gy, len: 0 })) return;
           this.face(b, c, r);
           b.work = { c, r, mode, acc: DIG_INTERVAL };
           b.path = [{ c: b.gx, r: b.gy }, { c, r }];
           return;
         }
-        const stand = careful ? this.safeStand(b, c, r, false) : this.standCell(b, c, r);
+        const stand = this.safeStand(b, c, r, !careful);
         if (!stand) {
           if (!careful) this.say('そこへは行けませぬ', 1);
           return;
         }
+        if (mode === 'dig' && !this.digPreservesRoute(b, c, r, stand)) return;
         this.walkToward(b, stand.c, stand.r, { c, r }, careful);
       }
 
@@ -1367,7 +1604,7 @@
       advanceWork(b, dt) {
         const w = b.work;
         if (!w) return;
-        if (Math.abs(b.gx - w.c) + Math.abs(b.gy - w.r) !== 1 || !this.isRoad(w.c, w.r)) {
+        if (this.dist(b.gx, b.gy, w.c, w.r) !== 1 || !this.isRoad(w.c, w.r)) {
           b.work = null;
           return;
         }
@@ -1379,7 +1616,12 @@
           const res = this.digCell(w.c, w.r, 'buddy');
           if (res === 'complete') {
             b.order.dug += 1;
-            if (b.order.kind === 'auto') b.order.autoDug += 1;
+            if (b.order.kind === 'auto') {
+              b.order.autoDug += 1;
+              // 連続掘り禁止。しばらく追随のみ。
+              b.order.autoDigAt = this.time + 18;
+              b.order.hole = null;
+            }
             b.work = null;
             const name = this.placeName(w.c, w.r);
             this.say((name ? name + 'に' : '') + '仕込みました', 0);
@@ -1387,8 +1629,18 @@
             b.work = null;
           }
         } else {
+          const hadVictim = this.trappedAt(w.c, w.r);
           const res = this.fillCell(w.c, w.r, 'buddy');
           if (res === 'buried' || res === 'no' || this.holes[w.r][w.c].level === 0) {
+            if ((res === 'buried' || this.holes[w.r][w.c].level === 0) && b.order) {
+              b.order.didFill = true;
+              if (b.order.kind === 'fill' || (b.order.kind === 'there' && b.order.mode === 'fill')) {
+                this.holdBuddy(b);
+              }
+              if (res !== 'buried' && !hadVictim && this.holes[w.r][w.c].level === 0) {
+                this.say('埋め戻しました', 0);
+              }
+            }
             b.work = null;
           }
         }
@@ -1396,40 +1648,39 @@
 
       decidePincer(b) {
         const o = b.order;
-        if (o.hole && this.isRoad(o.hole.c, o.hole.r)) {
-          const occupied = this.aliens.some(a => !a.trapped && a.gx === o.hole.c && a.gy === o.hole.r);
-          if (!occupied) {
-            const h = this.holes[o.hole.r][o.hole.c];
-            const trapped = this.aliens.some(a => a.trapped && a.gx === o.hole.c && a.gy === o.hole.r);
-            if (trapped) {
-              this.beginWork(b, o.hole.c, o.hole.r, 'fill');
-              return;
-            }
-            if (h.level >= HOLE_MAX) {
-              const dist = Math.abs(b.gx - o.hole.c) + Math.abs(b.gy - o.hole.r);
-              if (dist <= 2 && this.onFarSide(b.gx, b.gy, o.hole)) return;
-              const camp = this.farCamp(b, o.hole);
-              if (camp && (camp.c !== b.gx || camp.r !== b.gy)) this.walkToward(b, camp.c, camp.r, null, true);
-              return;
-            }
-            this.beginWork(b, o.hole.c, o.hole.r, 'dig');
+        if (o.hole) {
+          if (!this.isRoad(o.hole.c, o.hole.r) || this.freeAlienAt(o.hole.c, o.hole.r)) {
+            o.hole = null;
+          } else {
+            this.continuePincerHole(b, o.hole);
             return;
           }
-          o.hole = null;
         }
         const cell = this.pickPincerCell();
-        if (!cell) {
-          this.decideFollow(b, 3);
+        if (!cell) return this.decideFollow(b, 3);
+        o.hole = cell;
+        this.beginWork(b, cell.c, cell.r, 'dig', { careful: false });
+      }
+
+      continuePincerHole(b, hole) {
+        if (this.trappedAt(hole.c, hole.r)) {
+          this.beginWork(b, hole.c, hole.r, 'fill');
           return;
         }
-        o.hole = cell;
-        this.beginWork(b, cell.c, cell.r, 'dig');
+        if (this.holes[hole.r][hole.c].level >= HOLE_MAX) {
+          if (this.dist(b.gx, b.gy, hole.c, hole.r) <= 2 && this.onFarSide(b.gx, b.gy, hole)) return;
+          const camp = this.farCamp(b, hole);
+          if (camp && (camp.c !== b.gx || camp.r !== b.gy)) {
+            this.walkToward(b, camp.c, camp.r, null, false);
+          }
+          return;
+        }
+        this.beginWork(b, hole.c, hole.r, 'dig', { careful: false });
       }
 
       onFarSide(c, r, hole) {
-        const holeD = Math.abs(this.player.gx - hole.c) + Math.abs(this.player.gy - hole.r);
-        const here = Math.abs(this.player.gx - c) + Math.abs(this.player.gy - r);
-        return here >= holeD;
+        return this.dist(this.player.gx, this.player.gy, c, r) >=
+          this.dist(this.player.gx, this.player.gy, hole.c, hole.r);
       }
 
       farCamp(b, hole) {
@@ -1457,18 +1708,25 @@
         let bestS = Infinity;
         for (const a of this.aliens) {
           if (a.trapped) continue;
-          const dx = a.gx - p.gx;
-          const dy = a.gy - p.gy;
-          const d = Math.abs(dx) + Math.abs(dy);
+          const d = this.dist(a.gx, a.gy, p.gx, p.gy);
           if (d === 0 || d > 6) continue;
-          const facing = dx * p.dir.x + dy * p.dir.y > 0 ? 0 : 3;
-          const s = d + facing;
+          const facing = (a.gx - p.gx) * p.dir.x + (a.gy - p.gy) * p.dir.y > 0 ? 0 : 1;
+          const s = d * 2 + facing;
           if (s < bestS) {
             bestS = s;
             best = a;
           }
         }
         return best;
+      }
+
+      /** プレイヤー—敵—マス の最短経路上か。 */
+      alienBetweenPlayerAnd(alien, cell) {
+        const p = this.player;
+        const dpa = this.dist(alien.gx, alien.gy, p.gx, p.gy);
+        const dae = this.dist(cell.c, cell.r, alien.gx, alien.gy);
+        const dpe = this.dist(cell.c, cell.r, p.gx, p.gy);
+        return dpa > 0 && dae > 0 && dpa + dae === dpe;
       }
 
       pickPincerCell() {
@@ -1478,35 +1736,46 @@
         const awayX = Math.sign(alien.gx - p.gx);
         const awayY = Math.sign(alien.gy - p.gy);
         const opts = [];
-        if (awayX) opts.push({ c: alien.gx + awayX, r: alien.gy });
-        if (awayY) opts.push({ c: alien.gx, r: alien.gy + awayY });
-        if (awayX && !awayY) opts.push({ c: alien.gx + awayX * 2, r: alien.gy });
-        if (awayY && !awayX) opts.push({ c: alien.gx, r: alien.gy + awayY * 2 });
+        const add = (c, r, tier) => opts.push({ c, r, tier });
+        if (awayX) {
+          add(alien.gx + awayX, alien.gy, 0);
+          add(alien.gx + awayX * 2, alien.gy, 1);
+        }
+        if (awayY) {
+          add(alien.gx, alien.gy + awayY, 0);
+          add(alien.gx, alien.gy + awayY * 2, 1);
+        }
+        if (awayX && awayY) add(alien.gx + awayX, alien.gy + awayY, 1);
+        for (const d of DIRS) {
+          add(alien.gx + d.x * 2, alien.gy + d.y * 2, 2);
+          add(alien.gx + d.x * 3, alien.gy + d.y * 3, 3);
+        }
         let best = null;
         let bestS = -Infinity;
         const seen = new Set();
-        const alienD = Math.abs(alien.gx - p.gx) + Math.abs(alien.gy - p.gy);
         for (const o of opts) {
           const k = o.c + ',' + o.r;
           if (seen.has(k)) continue;
           seen.add(k);
           if (!this.isRoad(o.c, o.r) || this.holes[o.r][o.c].level > 0) continue;
-          const beyond = Math.abs(o.c - p.gx) + Math.abs(o.r - p.gy);
-          if (beyond <= alienD) continue;
-          const stand = this.safeStand(this.buddy, o.c, o.r, false);
+          if ((o.c === p.gx && o.r === p.gy) || (o.c === this.buddy.gx && o.r === this.buddy.gy)) continue;
+          const stand = this.safeStand(this.buddy, o.c, o.r, true);
           if (!stand || stand.len > 16) continue;
-          if (!this.onFarSide(stand.c, stand.r, o)) continue;
-          const gap = Math.abs(o.c - alien.gx) + Math.abs(o.r - alien.gy);
-          const s = 20 - stand.len * 2 - Math.abs(gap - 1) * 3;
+          if (this.holeTooClose(o.c, o.r, 3)) continue;
+          if (!this.digPreservesRoute(this.buddy, o.c, o.r, stand)) continue;
+          let s = 20 - stand.len * 2 - o.tier * 6;
+          if (this.alienBetweenPlayerAnd(alien, o)) s += 24;
+          if (this.alienBetweenPlayerAnd(alien, stand)) s += 12;
           if (s > bestS) {
             bestS = s;
-            best = o;
+            best = { c: o.c, r: o.r };
           }
         }
         return best;
       }
 
       decideAuto(b) {
+        const o = b.order;
         const trapped = this.urgentTrapped();
         if (trapped) {
           const buddyLen = this.lenToStand(b, trapped.gx, trapped.gy);
@@ -1516,7 +1785,31 @@
             return;
           }
         }
+        // 進行中の穴は続ける。連続掘り・高頻度掘りはしない。
+        if (this.resumeDigHole(b, true)) return;
+        if (this.time < (o.autoDigAt || 0)) {
+          this.decideFollow(b, 3);
+          return;
+        }
+        // かなり近い敵がいるときだけ、間隔を空けて仕込む。
+        if (this.freeAlienWithin(5)) {
+          const target = this.pickDigTarget(b);
+          if (target) {
+            o.hole = { c: target.c, r: target.r };
+            this.beginWork(b, target.c, target.r, 'dig');
+            return;
+          }
+        }
         this.decideFollow(b, 3);
+      }
+
+      freeAlienWithin(range) {
+        for (const a of this.aliens) {
+          if (a.trapped) continue;
+          if (this.dist(a.gx, a.gy, this.buddy.gx, this.buddy.gy) <= range) return true;
+          if (this.dist(a.gx, a.gy, this.player.gx, this.player.gy) <= range) return true;
+        }
+        return false;
       }
 
       lenToStand(unit, c, r) {
@@ -1742,9 +2035,11 @@
       }
 
       checkHits() {
-        if (this.invuln > 0 || this.state !== 'PLAYING') return;
-        const units = [this.player, this.buddy];
+        if (this.state !== 'PLAYING') return;
+        const units = [this.player];
+        if (this.buddyAlive()) units.push(this.buddy);
         for (const unit of units) {
+          if (unit.invuln > 0) continue;
           const ux = unit.x + TILE / 2;
           const uy = unit.y + TILE / 2;
           for (const a of this.aliens) {
@@ -1767,26 +2062,57 @@
           max: 1.15
         });
         this.sound.play('die');
-        this.lives -= 1;
-        this.updateHud(true);
-        if (this.lives <= 0) {
-          this.returnToTitle();
+        this.hitStop = 0.35;
+
+        if (unit === this.player) {
+          this.playerLives -= 1;
+          this.updateHud(true);
+          if (this.playerLives <= 0) {
+            this.gameOver();
+            return;
+          }
+          this.say('やられました。立て直します', 2);
+          this.respawnOfficer(this.player);
+          this.player.invuln = 2.4;
           return;
         }
-        this.say(unit === this.buddy ? '副使がやられました' : 'やられました。立て直します', 2);
-        this.placeOfficers();
-        this.invuln = 2.4;
-        this.hitStop = 0.35;
+
+        this.buddyLives -= 1;
+        this.updateHud(true);
+        this.buddy.work = null;
+        this.buddy.path = null;
+        if (this.buddyLives <= 0) {
+          this.say('副使は力尽きました。以後は単独で', 2);
+          return;
+        }
+        this.say('副使がやられました', 2);
+        this.respawnOfficer(this.buddy);
+        this.buddy.invuln = 2.4;
+        this.buddy.order = this.makeOrder({ kind: 'auto' });
       }
 
-      placeOfficers() {
+      /** やられた側だけ安全なマスへ戻す（もう一方は動かさない）。 */
+      respawnOfficer(unit) {
+        const other = unit === this.player
+          ? (this.buddyAlive() ? this.buddy : null)
+          : this.player;
+        const spot = this.findSafeSpot(other);
+        this.put(unit, spot.c, spot.r);
+        unit.moving = false;
+        unit.work = null;
+        unit.path = null;
+        unit.pause = 0;
+      }
+
+      findSafeSpot(other) {
         const spots = [];
         const q = [{ c: CENTER, r: CENTER }];
         const seen = new Set([CENTER + ',' + CENTER]);
-        while (q.length && spots.length < 2) {
+        while (q.length && spots.length < 8) {
           const cur = q.shift();
           const alienNear = this.aliens.some(a => !a.trapped && Math.abs(a.gx - cur.c) + Math.abs(a.gy - cur.r) <= 1);
-          if (this.isOpen(cur.c, cur.r) && !alienNear) spots.push(cur);
+          const onOther = other && cur.c === other.gx && cur.r === other.gy;
+          if (this.isOpen(cur.c, cur.r) && !alienNear && !onOther) spots.push(cur);
           for (const d of DIRS) {
             const nc = cur.c + d.x;
             const nr = cur.r + d.y;
@@ -1796,12 +2122,7 @@
             q.push({ c: nc, r: nr });
           }
         }
-        const a = spots[0] || { c: CENTER, r: CENTER };
-        const b = spots[1] || { c: CENTER + 1, r: CENTER };
-        this.put(this.player, a.c, a.r);
-        this.put(this.buddy, b.c, b.r);
-        this.buddy.work = null;
-        this.buddy.path = null;
+        return spots[0] || { c: CENTER, r: CENTER };
       }
 
       put(unit, c, r) {
@@ -1817,41 +2138,26 @@
       checkInflux(dt) {
         if (!this.panic && this.timeLeft <= 0 && this.state === 'PLAYING') {
           this.panic = true;
-          this.influx = Math.max(0, 16 - this.aliens.length);
+          const room = Math.max(0, 16 - this.aliens.length - this.spawnQueue.length);
+          this.enqueueSpawns(room, PANIC_SPEED);
           this.aliens.forEach(a => { a.speed = PANIC_SPEED; });
           this.say('時が満ちました。増えております', 2);
           this.updateHudClock();
         }
-        if (this.influx > 0) {
-          this.spawnAcc += dt;
-          if (this.spawnAcc >= 0.4) {
-            this.spawnAcc = 0;
-            this.influx -= 1;
-            const spot = this.panicSpot();
-            if (spot) this.aliens.push(this.makeAlien(spot.c, spot.r, PANIC_SPEED, this.aliens.length));
-          }
-        }
-      }
-
-      panicSpot() {
-        const pts = [];
-        for (const r of AVENUES) {
-          for (const c of AVENUES) {
-            if (!this.isRoad(c, r)) continue;
-            if (this.holes[r][c].level >= HOLE_MAX) continue;
-            const busy = this.aliens.some(a => a.gx === c && a.gy === r);
-            if (busy) continue;
-            if (c === this.player.gx && r === this.player.gy) continue;
-            pts.push({ c, r });
-          }
-        }
-        if (!pts.length) return null;
-        return pts[Math.floor(Math.random() * pts.length)];
+        if (!this.spawnQueue.length) return;
+        this.spawnAcc += dt;
+        if (this.spawnAcc < 0.45) return;
+        const spot = this.freeCornerSpot();
+        if (!spot) return;
+        this.spawnAcc = 0;
+        const speed = this.spawnQueue.shift();
+        this.aliens.push(this.makeAlien(spot.c, spot.r, speed, this.aliens.length));
+        this.hadAliens = true;
       }
 
       checkClear() {
         if (this.state !== 'PLAYING') return;
-        if (this.hadAliens && this.aliens.length === 0 && this.influx <= 0) {
+        if (this.hadAliens && this.aliens.length === 0 && this.spawnQueue.length === 0) {
           this.hadAliens = false;
           this.state = 'STAGE_CLEAR';
           this.clearTimer = 2.2;
@@ -1868,27 +2174,91 @@
         return '';
       }
 
+      orderPlace(p) {
+        return (p.jo != null ? JO[p.jo] : '') + (p.suji != null ? SUJI[p.suji] : '');
+      }
+
+      orderDirName(p) {
+        return p.dir ? DIR[p.dir].name : '';
+      }
+
       acknowledge(p) {
-        const dname = p.dir ? DIR[p.dir].name : '';
+        const dname = this.orderDirName(p);
+        const place = this.orderPlace(p);
         if (p.kind === 'hold') return 'ここで待ちます';
         if (p.kind === 'follow') return 'お側へ参ります';
-        if (p.kind === 'fill') return '埋めを引き受けます';
+        if (p.kind === 'fill') {
+          if (p.refill) return '埋め戻します';
+          return this.urgentTrapped() ? '埋めます' : '埋め戻します';
+        }
         if (p.kind === 'pincer') return '向こう側を塞ぎます';
         if (p.kind === 'auto') return 'おまかせください';
-        if (p.kind === 'there') return p.mode === 'fill' ? 'その穴を埋めます' : 'そこを掘ります';
-        if (p.kind === 'goto') {
-          const name = (p.jo != null ? JO[p.jo] : '') + (p.suji != null ? SUJI[p.suji] : '');
-          return name + 'へ向かいます';
+        if (p.kind === 'there') {
+          if (p.mode !== 'fill') return 'そこを掘ります';
+          const c = this.player.gx + this.player.dir.x;
+          const r = this.player.gy + this.player.dir.y;
+          return this.trappedAt(c, r) ? 'その穴を埋めます' : 'その穴を埋め戻します';
         }
+        if (p.kind === 'goto') return place + 'へ向かいます';
         if (p.kind === 'go') return dname + 'へ' + (p.steps ? p.steps + '歩' : '') + '参ります';
         if (p.kind === 'dig') {
-          if (p.jo != null && p.suji != null) return JO[p.jo] + SUJI[p.suji] + 'に穴を掘ります';
-          if (p.jo != null) return JO[p.jo] + 'に穴を掘ります';
-          if (p.suji != null) return SUJI[p.suji] + 'に穴を掘ります';
-          if (p.dir) return dname + 'へ穴を掘ります';
+          if (place) return place + 'に穴を掘ります';
+          if (dname) return dname + 'へ穴を掘ります';
           return '穴を掘ります';
         }
         return 'なんと申されましたか';
+      }
+
+      /** LLM が返した構造を、指令欄に出す短い日本語へ。 */
+      formatOrderText(p) {
+        const dname = this.orderDirName(p);
+        const place = this.orderPlace(p);
+        if (p.kind === 'hold') return '待て';
+        if (p.kind === 'follow') return 'ついて来い';
+        if (p.kind === 'fill') return '埋めて';
+        if (p.kind === 'pincer') return '挟み撃ち';
+        if (p.kind === 'auto') return 'おまかせ';
+        if (p.kind === 'there') return p.mode === 'fill' ? 'そこを埋めて' : 'そこを掘って';
+        if (p.kind === 'goto') return place + 'へ';
+        if (p.kind === 'go') return dname + 'へ' + (p.steps ? p.steps + '歩' : '行け');
+        if (p.kind === 'dig') {
+          if (place) return place + 'を掘って';
+          if (dname) return dname + 'を掘って';
+          return '掘って';
+        }
+        return '';
+      }
+
+      setLlmAvailable(ok, base) {
+        this.llmAvailable = !!ok;
+        if (base !== undefined) this.llmBase = base || '';
+        const btn = document.getElementById('btnLlm');
+        const note = document.getElementById('llmNote');
+        if (!btn) return;
+        btn.disabled = !this.llmAvailable;
+        if (!this.llmAvailable) {
+          this.llm = false;
+          btn.classList.remove('on');
+          btn.setAttribute('aria-pressed', 'false');
+          btn.title = '設定で LM Studio の接続を確認してください';
+          if (note) note.textContent = '設定で接続確認後に使えます';
+        } else {
+          btn.title = 'ルールで拾えない言い回しを LLM に解釈させます';
+          if (note) note.textContent = this.llm ? '解釈できない言葉だけ LLM へ' : 'オフ（押すとオン）';
+        }
+      }
+
+      showLlmOrder(text) {
+        const input = document.getElementById('orderInput');
+        if (!input) return;
+        input.value = text;
+        input.classList.add('llm-echo');
+      }
+
+      clearLlmEcho() {
+        const input = document.getElementById('orderInput');
+        if (!input) return;
+        input.classList.remove('llm-echo');
       }
 
       submitOrder(raw, source) {
@@ -1910,8 +2280,9 @@
           this.say('まだ出仕の前です', 2);
           return;
         }
+        this.clearLlmEcho();
         const parsed = parseOrder(text);
-        if (parsed.kind === 'unknown' && this.llm) {
+        if (parsed.kind === 'unknown' && this.llm && this.llmAvailable) {
           this.askLlm(text);
           return;
         }
@@ -1923,13 +2294,18 @@
           this.say(sayOverride || 'なんと申されましたか', 2);
           return;
         }
+        if (!this.buddyAlive()) {
+          this.say('副使は力尽きております', 2);
+          return;
+        }
         const order = this.makeOrder({
           kind: parsed.kind,
           dir: parsed.dir ? DIR[parsed.dir] : null,
           jo: parsed.jo,
           suji: parsed.suji,
           steps: parsed.steps,
-          mode: parsed.mode || 'dig'
+          mode: parsed.mode || 'dig',
+          refill: !!parsed.refill
         });
         if (parsed.kind === 'there') {
           const c = this.player.gx + this.player.dir.x;
@@ -1953,7 +2329,7 @@
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 4000);
         try {
-          const res = await fetch('http://localhost:1234/v1/chat/completions', {
+          const res = await fetch((this.llmBase || '') + '/v1/chat/completions', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             signal: ctrl.signal,
@@ -1985,8 +2361,10 @@
             mode: obj.mode === 'fill' ? 'fill' : 'dig'
           };
           if (parsed.kind === 'go' && !parsed.dir) throw new Error('dir');
-          const say = String(obj.say || '').replace(/\s/g, '').slice(0, 24);
-          this.applyParsed(parsed, say || null);
+          const label = this.formatOrderText(parsed);
+          if (label) this.showLlmOrder(label);
+          // 指令欄は結果表示。伝えるボタンは不要で、すぐ副使へ渡す。
+          this.applyParsed(parsed, '指示を承りました');
         } catch (e) {
           if (seq !== this.orderSeq) return;
           this.say('聞き取れませぬ', 2);
@@ -2020,11 +2398,13 @@
         const score = document.getElementById('scoreVal');
         const high = document.getElementById('highVal');
         const stage = document.getElementById('stageVal');
-        const lives = document.getElementById('livesVal');
+        const pLives = document.getElementById('playerLivesVal');
+        const bLives = document.getElementById('buddyLivesVal');
         if (score) score.textContent = String(this.score).padStart(6, '0');
         if (high) high.textContent = String(this.high).padStart(6, '0');
         if (stage) stage.textContent = String(this.stage);
-        if (lives) lives.textContent = this.lives > 0 ? '●'.repeat(this.lives) : '—';
+        if (pLives) pLives.textContent = this.playerLives > 0 ? '●'.repeat(this.playerLives) : '—';
+        if (bLives) bLives.textContent = this.buddyLives > 0 ? '●'.repeat(this.buddyLives) : '—';
         if (force) this.updateHudClock();
       }
 
@@ -2075,12 +2455,14 @@
         window.addEventListener('blur', () => { this.keys = {}; });
 
         const input = document.getElementById('orderInput');
+        input.addEventListener('input', () => this.clearLlmEcho());
         input.addEventListener('keydown', (e) => {
           if (e.isComposing || e.keyCode === 229) return;
           if (e.key === 'Enter') {
             e.preventDefault();
             const v = input.value;
             input.value = '';
+            this.clearLlmEcho();
             this.submitOrder(v, 'text');
           }
         });
@@ -2089,6 +2471,7 @@
           this.sound.init();
           const v = input.value;
           input.value = '';
+          this.clearLlmEcho();
           this.submitOrder(v, 'text');
         });
 
@@ -2133,15 +2516,53 @@
         });
 
         document.getElementById('btnLlm').addEventListener('click', (e) => {
+          if (!this.llmAvailable || e.currentTarget.disabled) return;
           this.llm = !this.llm;
           e.currentTarget.classList.toggle('on', this.llm);
           e.currentTarget.setAttribute('aria-pressed', this.llm ? 'true' : 'false');
-          this.say(this.llm ? '言葉係を通します' : '言葉係を外しました', 2);
+          const note = document.getElementById('llmNote');
+          if (note) note.textContent = this.llm ? '解釈できない言葉だけ LLM へ' : 'オフ（押すとオン）';
+          this.say(this.llm ? 'LLMに頼ります' : 'LLMを外しました', 2);
           e.currentTarget.blur();
+        });
+        this.setLlmAvailable(false);
+
+        document.getElementById('btnQuit').addEventListener('click', () => {
+          if (this.state === 'PLAYING') {
+            this.returnToTitle();
+          }
+        });
+
+        const btnSetup = document.getElementById('btnSetup');
+        if (btnSetup) {
+          btnSetup.addEventListener('click', () => {
+            if (window.parent && window.parent !== window) {
+              window.parent.postMessage({ type: 'hakalien-setup' }, '*');
+            }
+            btnSetup.blur();
+          });
+        }
+
+        window.addEventListener('message', (event) => {
+          if (!event.data || event.data.type !== 'hakalien-live') return;
+          const el = document.getElementById('linkLive');
+          if (el) el.textContent = event.data.text || '青帯 —　赤帯 —';
         });
 
         window.addEventListener('resize', () => this.fit());
         this.setupMic();
+      }
+
+      pickVoiceTranscript(result) {
+        let best = result[0] ? result[0].transcript : '';
+        let bestKind = parseOrder(best).kind;
+        if (bestKind !== 'unknown') return best;
+        for (let i = 1; i < result.length; i++) {
+          const text = result[i].transcript;
+          const kind = parseOrder(text).kind;
+          if (kind !== 'unknown') return text;
+        }
+        return best;
       }
 
       setupMic() {
@@ -2157,6 +2578,7 @@
         rec.lang = 'ja-JP';
         rec.continuous = true;
         rec.interimResults = true;
+        rec.maxAlternatives = 5;
         let active = false;
         let starting = false;
 
@@ -2180,9 +2602,8 @@
           let interim = '';
           let finalText = '';
           for (let i = event.resultIndex; i < event.results.length; i++) {
-            const chunk = event.results[i][0].transcript;
-            if (event.results[i].isFinal) finalText += chunk;
-            else interim += chunk;
+            if (event.results[i].isFinal) finalText += this.pickVoiceTranscript(event.results[i]);
+            else interim += event.results[i][0].transcript;
           }
           if (interim && heard) heard.textContent = '聞き取り「' + interim + '」';
           if (finalText) this.submitOrder(finalText, 'voice');
@@ -2193,7 +2614,17 @@
             active = false;
             btn.classList.remove('on');
             btn.textContent = 'マイク';
+            btn.setAttribute('aria-pressed', 'false');
             if (heard) heard.textContent = 'マイクが許されていません。ブラウザの設定を確認してください。';
+            return;
+          }
+          // aborted / no-speech などは continuous 再開に任せる。それ以外は止めて見せる。
+          if (event.error && event.error !== 'aborted' && event.error !== 'no-speech' && event.error !== 'audio-capture') {
+            active = false;
+            btn.classList.remove('on');
+            btn.textContent = 'マイク';
+            btn.setAttribute('aria-pressed', 'false');
+            if (heard) heard.textContent = 'マイクを開始できません（' + event.error + '）';
           }
         };
         rec.onend = () => {
@@ -2228,13 +2659,13 @@
         this.drawBrackets(ctx);
         this.drawAliens(ctx);
         this.drawOfficer(ctx, this.player, '#2458a8');
-        this.drawRobot(ctx, this.buddy);
+        if (this.buddyAlive()) this.drawRobot(ctx, this.buddy);
         this.drawMark(ctx);
         this.drawFx(ctx);
         this.drawLabels(ctx);
         if (this.state === 'TITLE') this.drawBanner(ctx, 'stackchan-HAKAlien', '副使とともに穴を掘り、落ちた者を埋める', 'スペースキーではじめる', true);
         else if (this.state === 'STAGE_CLEAR') this.drawBanner(ctx, '平定', '次の界隈へ', '');
-        else if (this.state === 'GAMEOVER') this.drawBanner(ctx, '力尽きました', '得点 ' + this.score, 'スペースキーでもう一度');
+        else if (this.state === 'GAMEOVER') this.drawBanner(ctx, 'GAME OVER', '力尽きました　得点 ' + this.score, 'スペース／Enterでもう一度');
         this.placeBubble();
       }
 
@@ -2361,7 +2792,7 @@
 
       drawOfficer(ctx, unit, sash) {
         if (!unit) return;
-        if (this.state === 'PLAYING' && this.invuln > 0 && Math.floor(this.time * 12) % 2 === 0) return;
+        if (this.state === 'PLAYING' && unit.invuln > 0 && Math.floor(this.time * 12) % 2 === 0) return;
         const x = Math.round(unit.x + TILE / 2 + unit.dir.x);
         const y = Math.round(unit.y + TILE / 2 + unit.dir.y);
         ctx.fillStyle = '#111';
@@ -2381,7 +2812,7 @@
 
       drawRobot(ctx, unit) {
         if (!unit) return;
-        if (this.state === 'PLAYING' && this.invuln > 0 && Math.floor(this.time * 12) % 2 === 0) return;
+        if (this.state === 'PLAYING' && unit.invuln > 0 && Math.floor(this.time * 12) % 2 === 0) return;
         const x = Math.round(unit.x + TILE / 2 + unit.dir.x);
         const y = Math.round(unit.y + TILE / 2 + unit.dir.y);
         const step = unit.moving ? (Math.floor(this.time * 10) % 2) : 0;
@@ -2411,7 +2842,7 @@
       }
 
       drawMark(ctx) {
-        if (this.state !== 'PLAYING' || !this.buddy) return;
+        if (this.state !== 'PLAYING' || !this.buddyAlive()) return;
         const mark = this.orderMark();
         if (!mark) return;
         ctx.fillStyle = '#e6d3a1';
@@ -2462,18 +2893,22 @@
       }
 
       drawBanner(ctx, title, sub, blink, high) {
-        const top = high ? 58 : VIEW_H / 2 - 74;
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
-        ctx.fillRect(0, top, VIEW_W, 132);
-        const mid = top + 66;
+        const tall = title === 'GAME OVER';
+        const top = high ? 58 : VIEW_H / 2 - (tall ? 88 : 74);
+        const h = tall ? 160 : 132;
+        ctx.fillStyle = tall ? 'rgba(0, 0, 0, 0.86)' : 'rgba(0, 0, 0, 0.78)';
+        ctx.fillRect(0, top, VIEW_W, h);
+        const mid = top + h / 2;
         ctx.textAlign = 'center';
-        ctx.fillStyle = '#f3ead7';
-        ctx.font = 'bold 28px "Hiragino Mincho ProN", "Yu Mincho", serif';
+        ctx.fillStyle = tall ? '#e8b4a0' : '#f3ead7';
+        ctx.font = tall
+          ? 'bold 36px "Hiragino Mincho ProN", "Yu Mincho", serif'
+          : 'bold 28px "Hiragino Mincho ProN", "Yu Mincho", serif';
         ctx.fillText(title, VIEW_W / 2, mid - 26);
         ctx.font = '14px "Hiragino Mincho ProN", "Yu Mincho", serif';
         ctx.fillStyle = '#e2b657';
         ctx.fillText(sub, VIEW_W / 2, mid + 4);
-        if (blink && Math.floor(this.time * 2) % 2 === 0) {
+        if (blink && (tall || Math.floor(this.time * 2) % 2 === 0)) {
           ctx.fillStyle = '#f3ead7';
           ctx.fillText(blink, VIEW_W / 2, mid + 34);
         }
@@ -2482,7 +2917,7 @@
       placeBubble() {
         const el = document.getElementById('bubble');
         if (!el) return;
-        if (!this.bubble || this.time > this.bubble.until || !this.buddy || this.state === 'TITLE') {
+        if (!this.bubble || this.time > this.bubble.until || !this.buddyAlive() || this.state === 'TITLE' || this.state === 'GAMEOVER') {
           el.hidden = true;
           return;
         }
@@ -2501,11 +2936,21 @@
     function runSelfTest(game) {
       const lines = [];
       const ok = (name, cond) => lines.push((cond ? 'ok ' : 'NG ') + name);
+      const clearMobs = () => {
+        game.hadAliens = false;
+        game.aliens = [];
+        game.spawnQueue = [];
+        game.spawnAcc = 0;
+      };
 
       ok('dig', parseOrder('穴を掘れ').kind === 'dig');
+      ok('dig te', parseOrder('掘って').kind === 'dig');
       ok('fill', parseOrder('埋めろ').kind === 'fill');
+      ok('fill te', parseOrder('埋めて').kind === 'fill');
+      ok('fill back', parseOrder('埋め戻して').kind === 'fill');
       ok('pincer', parseOrder('挟み撃ち').kind === 'pincer');
       ok('follow', parseOrder('ついて来い').kind === 'follow');
+      ok('follow short', parseOrder('つけ').kind === 'follow');
       ok('hold', parseOrder('待て').kind === 'hold');
       ok('auto', parseOrder('おまかせ').kind === 'auto');
       ok('go', parseOrder('右へ行け').kind === 'go' && parseOrder('右へ行け').dir === 'right');
@@ -2532,8 +2977,31 @@
       }
 
       game.startNewGame();
-      game.hadAliens = false;
-      game.aliens = [];
+      clearMobs();
+      const corners = game.cornerCells();
+      ok('four corners', corners.length === 4);
+      game.spawnQueue = [46, 46, 46, 46, 46];
+      game.spawnAcc = 1;
+      const seen = new Set();
+      let spawned = 0;
+      for (let i = 0; i < 8; i++) {
+        const before = game.aliens.length;
+        game.checkInflux(0);
+        if (game.aliens.length > before) {
+          const last = game.aliens[game.aliens.length - 1];
+          seen.add(last.gx + ',' + last.gy);
+          spawned += 1;
+          // 四隅を空けて次を出せるようにする
+          last.gx = AVENUES[2];
+          last.gy = AVENUES[2];
+          last.x = game.cellX(last.gx);
+          last.y = game.cellY(last.gy);
+        }
+        game.spawnAcc = 1;
+      }
+      ok('spawn corners only', [...seen].every(k => corners.some(p => p.c + ',' + p.r === k)));
+      ok('spawn staggered', spawned === 5 && game.spawnQueue.length === 0);
+      clearMobs();
       const frontC = game.player.gx + 1;
       const frontR = game.player.gy;
       for (let i = 0; i < 5; i++) game.digCell(frontC, frontR, 'player');
@@ -2572,19 +3040,19 @@
       ok('bury', game.aliens.length === 0 && game.score >= 300);
 
       game.startNewGame();
-      game.hadAliens = false;
-      game.aliens = [];
+      clearMobs();
       game.submitOrder('穴を掘れ', 'button');
       ok('order dig', game.buddy.order.kind === 'dig');
       for (let i = 0; i < 800; i++) game.update(0.05);
-      let dug = false;
+      let dug = 0;
       for (let r = 0; r < GRID; r++) {
-        for (let c = 0; c < GRID; c++) if (game.holes[r][c].level === 5) dug = true;
+        for (let c = 0; c < GRID; c++) if (game.holes[r][c].level === 5) dug += 1;
       }
-      ok('buddy dug', dug);
+      ok('buddy dug', dug >= 1);
+      ok('buddy dug one', dug === 1 && game.buddy.order.kind === 'hold');
 
       game.startNewGame();
-      game.hadAliens = false;
+      clearMobs();
       const hx = CENTER + 2;
       const hy = CENTER;
       game.holes[hy][hx].level = 5;
@@ -2600,9 +3068,80 @@
       ok('buddy buried', game.aliens.length === 0 && game.score > 0);
 
       game.startNewGame();
-      game.hadAliens = false;
-      game.invuln = 0;
-      game.aliens = [];
+      clearMobs();
+      game.put(game.player, CENTER, CENTER);
+      game.player.dir = DIR.right;
+      game.put(game.buddy, CENTER + 1, CENTER);
+      const refillC = CENTER + 2;
+      const refillR = CENTER;
+      game.holes[refillR][refillC].level = 5;
+      game.holes[refillR][refillC].dugBy = 'player';
+      game.submitOrder('埋め戻して', 'button');
+      for (let i = 0; i < 120; i++) game.update(0.05);
+      ok('fill back adjacent', game.holes[refillR][refillC].level === 0);
+
+      game.startNewGame();
+      clearMobs();
+      ok('start auto', game.buddy.order.kind === 'auto');
+      for (let i = 0; i < 80; i++) game.update(0.05);
+      let startDug = 0;
+      for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) if (game.holes[r][c].level > 0) startDug += 1;
+      }
+      ok('start no forced dig', startDug === 0);
+      game.submitOrder('おまかせ', 'button');
+      for (let i = 0; i < 80; i++) game.update(0.05);
+      let afterAuto = 0;
+      for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) if (game.holes[r][c].level > 0) afterAuto += 1;
+      }
+      ok('auto no forced dig', afterAuto === 0 && game.buddy.order.kind === 'auto');
+
+      game.startNewGame();
+      clearMobs();
+      game.put(game.player, CENTER, CENTER);
+      game.put(game.buddy, CENTER + 1, CENTER);
+      game.holes[CENTER][CENTER + 2].level = 5;
+      game.holes[CENTER][CENTER].level = 5;
+      game.submitOrder('埋めて', 'button');
+      for (let i = 0; i < 160; i++) game.update(0.05);
+      let filledN = 0;
+      let leftN = 0;
+      for (const cell of [{ c: CENTER + 2, r: CENTER }, { c: CENTER, r: CENTER }]) {
+        if (game.holes[cell.r][cell.c].level === 0) filledN += 1;
+        else leftN += 1;
+      }
+      ok('fill one only', filledN === 1 && leftN === 1 && game.buddy.order.kind === 'hold');
+
+      game.startNewGame();
+      clearMobs();
+      // 横路のみのマスで片側が穴なら、反対側を掘って自滅しないこと
+      game.put(game.player, CENTER, CENTER - 3);
+      game.put(game.buddy, CENTER + 1, CENTER);
+      game.holes[CENTER][CENTER + 2].level = 5;
+      game.holes[CENTER][CENTER + 2].dugBy = 'player';
+      const trapStand = { c: CENTER + 1, r: CENTER, len: 0 };
+      ok('self trap rejected', !game.digPreservesRoute(game.buddy, CENTER, CENTER, trapStand));
+      const trapPick = game.pickDigTarget(game.buddy);
+      ok('avoid self trap dig', !(trapPick && trapPick.c === CENTER && trapPick.r === CENTER));
+      ok('dig keeps route', !trapPick || game.digPreservesRoute(
+        game.buddy, trapPick.c, trapPick.r,
+        game.safeStand(game.buddy, trapPick.c, trapPick.r, true) || trapStand
+      ));
+
+      game.startNewGame();
+      clearMobs();
+      game.put(game.player, CENTER, CENTER);
+      game.put(game.buddy, CENTER, CENTER + 1);
+      game.holes[CENTER][CENTER + 3].level = 5;
+      game.submitOrder('埋め戻して', 'button');
+      for (let i = 0; i < 40; i++) game.update(0.05);
+      ok('fill back far skips', game.holes[CENTER][CENTER + 3].level === 5 && game.buddy.order.kind === 'hold');
+
+      game.startNewGame();
+      clearMobs();
+      game.player.invuln = 0;
+      game.buddy.invuln = 0;
       game.put(game.player, CENTER, CENTER);
       game.player.dir = DIR.right;
       game.put(game.buddy, CENTER, CENTER + 1);
@@ -2613,17 +3152,26 @@
       game.aliens = [farAlien, nearAlien];
       const pin = game.pickPincerCell();
       ok('pincer near', !!(pin && pin.r === CENTER && pin.c > nearAlien.gx && pin.c <= CENTER + 4));
+      ok('pincer between', !!(pin && game.alienBetweenPlayerAnd(nearAlien, pin)));
       game.aliens = [farAlien];
       ok('pincer ignores far', game.pickPincerCell() === null);
+      game.aliens = [nearAlien];
       game.put(game.buddy, CENTER + 1, CENTER);
       game.submitOrder('挟め', 'button');
-      for (let i = 0; i < 30; i++) game.update(0.05);
-      ok('pincer stays', Math.abs(game.buddy.gx - CENTER) + Math.abs(game.buddy.gy - CENTER) <= 4 && game.lives === 3);
+      for (let i = 0; i < 200; i++) game.update(0.05);
+      let pincerDug = false;
+      for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+          if (game.holes[r][c].level >= HOLE_MAX && c > nearAlien.gx) pincerDug = true;
+        }
+      }
+      ok('pincer digs', pincerDug);
+      ok('pincer stays', Math.abs(game.buddy.gx - CENTER) + Math.abs(game.buddy.gy - CENTER) <= 8 && game.playerLives === 3 && game.buddyLives === 3);
 
       game.startNewGame();
-      game.hadAliens = false;
-      game.invuln = 0;
-      game.aliens = [];
+      clearMobs();
+      game.player.invuln = 0;
+      game.buddy.invuln = 0;
       game.put(game.player, CENTER, CENTER);
       game.player.dir = DIR.right;
       game.put(game.buddy, CENTER + 1, CENTER);
@@ -2642,13 +3190,13 @@
           if (d >= 12) farHole = true;
         }
       }
-      ok('dig stays', Math.abs(game.buddy.gx - CENTER) + Math.abs(game.buddy.gy - CENTER) <= 8 && game.lives === 3);
+      ok('dig stays', Math.abs(game.buddy.gx - CENTER) + Math.abs(game.buddy.gy - CENTER) <= 8 && game.playerLives === 3 && game.buddyLives === 3);
       ok('dig local hole', localHole && !farHole);
 
       game.startNewGame();
-      game.hadAliens = false;
-      game.invuln = 0;
-      game.aliens = [];
+      clearMobs();
+      game.player.invuln = 0;
+      game.buddy.invuln = 0;
       game.put(game.player, CENTER, CENTER + 4);
       game.put(game.buddy, CENTER, CENTER);
       game.buddy.order = game.makeOrder({ kind: 'hold' });
@@ -2657,19 +3205,29 @@
       hunter.moving = false;
       game.aliens = [hunter];
       for (let i = 0; i < 20; i++) game.update(0.05);
-      ok('fled', game.lives === 3 && (game.buddy.gx !== CENTER || game.buddy.gy !== CENTER));
+      ok('fled', game.playerLives === 3 && game.buddyLives === 3 && (game.buddy.gx !== CENTER || game.buddy.gy !== CENTER));
       ok('fled clear', Math.abs(game.buddy.gx - hunter.gx) + Math.abs(game.buddy.gy - hunter.gy) >= 2);
 
       game.startNewGame();
+      clearMobs();
+      const px0 = game.player.gx;
+      const py0 = game.player.gy;
+      game.player.invuln = 0;
+      game.buddy.invuln = 0;
+      game.caught(game.buddy);
+      ok('buddy only dies', game.buddyLives === 2 && game.playerLives === 3 && game.player.gx === px0 && game.player.gy === py0 && game.state === 'PLAYING');
+
+      game.startNewGame();
       game.score = 800;
-      game.lives = 1;
+      game.playerLives = 1;
+      game.buddyLives = 3;
       game.stage = 4;
       game.caught(game.player);
-      ok('back to title', game.state === 'TITLE' && game.score === 0 && game.lives === 3 && game.stage === 1);
+      ok('game over', game.state === 'GAMEOVER' && game.score === 800 && game.playerLives === 0);
       const reply = document.getElementById('reply');
-      ok('title reply', reply && reply.textContent === '副使は指令を待っています');
+      ok('gameover reply', reply && /力尽きました/.test(reply.textContent));
 
-      game.state = 'PLAYING';
+      game.startNewGame();
       game.render();
       const dpr = game.dpr || 1;
       const px = Math.floor((game.cellX(2) + 8) * dpr);

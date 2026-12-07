@@ -39,34 +39,65 @@ body.playing .setup {
 .play {
     display: none;
     height: 100dvh;
-    flex-direction: column;
+    overflow: hidden;
 }
 
 body.playing .play {
-    display: flex;
-}
-
-.play-bar {
-    display: flex;
-    align-items: center;
-    gap: 0.7rem;
-    padding: 0.45rem 0.75rem;
-    border-bottom: 1px solid var(--line);
-}
-
-#play-live {
-    margin: 0;
-    min-width: 0;
-    flex: 1;
-    color: var(--muted);
-    font-size: 0.85rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    display: block;
 }
 
 .go {
     margin: 1rem 1.25rem 2rem;
+}
+
+.llm-panel {
+    margin: 1rem 1.25rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--panel);
+}
+
+.llm-panel h2 {
+    margin: 0 0 0.45rem;
+    font-size: 1rem;
+    color: #e2b657;
+}
+
+.llm-panel p {
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.55;
+    font-size: 0.92rem;
+}
+
+.llm-panel code {
+    color: var(--ink);
+    font-size: 0.9em;
+}
+
+.llm-check-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.llm-status {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.45;
+    max-width: 36rem;
+}
+
+.llm-status.ok {
+    color: #d5e36a;
+}
+
+.llm-status.ng {
+    color: var(--red);
 }
 
 .bar {
@@ -174,9 +205,8 @@ button:disabled {
 
 iframe {
     display: block;
-    flex: 1;
     width: 100%;
-    min-height: 0;
+    height: 100%;
     border: 0;
     background: #000;
 }

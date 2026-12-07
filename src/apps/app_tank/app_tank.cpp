@@ -218,12 +218,34 @@ void loadDeviceName() {
     snprintf(gDeviceName, sizeof(gDeviceName), "StackChanTank-%02X%02X", mac[4], mac[5]);
 }
 
+void bindBleAddress() {
+    uint8_t mac[6] = {};
+    esp_read_mac(mac, ESP_MAC_BT);
+    uint8_t rnd[6] = {};
+    const uint8_t salt[6] = {0x01, '1', 'K', 'N', 'A', 'T'};
+    for (int i = 0; i < 6; ++i) {
+        rnd[i] = mac[5 - i] ^ salt[i];
+    }
+    rnd[5] = static_cast<uint8_t>((rnd[5] & 0x3F) | 0xC0);
+    const BTAddress addr(rnd, BTAddress::Random);
+    if (!BLE.setOwnAddress(addr)) {
+        Serial.println("[tank] ble set address failed");
+        return;
+    }
+    if (!BLE.setOwnAddressType(BTAddress::Random)) {
+        Serial.println("[tank] ble set address type failed");
+        return;
+    }
+    Serial.printf("[tank] ble addr %s\n", addr.toString().c_str());
+}
+
 void startBle() {
     // Arduino-ESP32 4 の BLE は BLEDevice ではなく BLE シングルトン。
     if (!BLE.begin(gDeviceName)) {
         Serial.println("[tank] ble begin failed");
         return;
     }
+    bindBleAddress();
     BLE.setMTU(185);
 
     static const BLEUUID serviceUuid(kServiceUuid);
@@ -272,6 +294,7 @@ void startBle() {
         return;
     }
     BLEAdvertising advertising = BLE.getAdvertising();
+    advertising.setName(gDeviceName);
     advertising.addServiceUUID(serviceUuid);
     advertising.setScanResponse(true);
     if (!BLE.startAdvertising()) {

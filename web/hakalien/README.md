@@ -5,7 +5,7 @@ stackchan-HAKAlien を `web/hakalien/hakalien.html` に同梱し、2 台のス�
 ## 使い方
 
 1. 2 台の電源を入れ、画面のホームから **stackchan-HAKAlien** を開く。アドバタイズ名は `StackChanHakalien-XXXX` です。
-2. `cd web && python3 -m http.server 8000` のあと、Chrome で <http://localhost:8000/hakalien/> を開く。
+2. `web/HAKAlien起動.command` をダブルクリックする（サーバ起動＋Chrome 全画面）。手動なら `cd web && python3 serve.py` のあと <http://localhost:8000/hakalien/>。`serve.py` は静的ファイルに加え、LM Studio（`http://127.0.0.1:1234`）へ `/v1` を中継します。LLM を使うときは Local Server を起動したままにしてください。終了はブラウザと Terminal 窓を閉じるだけです。
 3. **スキャン** で 1 台選び、**青帯**（検非違使）か **赤帯**（副使）を押す。もう 1 台も同じように割り当てる。
 4. **ゲームへ** を押す。スペースか「スタート」で出仕する。矢印か WASD で移動、Z かスペースで掘る、X で埋める。設定に戻るときは **設定**。
 

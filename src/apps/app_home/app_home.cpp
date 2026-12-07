@@ -75,7 +75,11 @@ void draw() {
         if (y < 0) {
             y = 0;
         }
+        // 配列は RGB565。省略すると LovyanGFX はバイト反転済みとして読む。
+        const bool swap = display.getSwapBytes();
+        display.setSwapBytes(true);
         display.pushImage(x, y, icon->width, icon->height, icon->pixels);
+        display.setSwapBytes(swap);
     } else {
         const int cy = (kBandTop + kBandBottom) / 2;
         display.fillCircle(center, cy, 52, display.color888(0x22, 0x26, 0x1a));

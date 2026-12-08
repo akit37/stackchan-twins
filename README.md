@@ -25,6 +25,7 @@ stackchan-DualTank は 2 台を向かい合わせに置き、それぞれのヨ�
 - [stackchan-HAKAlien](#stackchan-hakalien) — 検非違使と副使の首の向き
 - [共通](#共通) — [ビルド](#ビルド)、[書き込み](#書き込み)、[アプリの足し方](#アプリの足し方)、[Webサービスの起動](#webサービスの起動)
 - [謝辞](#謝辞)
+- [License](#license)
 - [AI assistance & disclaimer](#ai-assistance-disclaimer)
 
 ---
@@ -217,6 +218,12 @@ Tank の画面は、先にスキャンして左舷と右舷へ接続し、両方
 スタックチャンの生みの親であるししかわ氏（[@meganetaaan](https://x.com/meganetaaan)）への最大のリスペクトを。このプロジェクトは、そのオープンな文化の上に立っています。
 
 また、[@Yeq6X](https://github.com/Yeq6X) 氏の [stackchan-strider](https://github.com/Yeq6X/stackchan-strider) および子供の頃にテーブル筐体ゲームで遊んだ「平安京エイリアン」にインスパイアされて作りました。DualTank のスプロケットは、stackchan-strider のメインドライブ、[レゴ履帯用スプロケット](https://makerworld.com/ja/models/1044908-technic-sprocket-for-tracks)、[StackChan の台座の穴](https://docs.m5stack.com/en/StackChan#structure) を Tinkercad で組み合わせたものです。
+
+---
+
+## License
+
+本リポジトリのアプリケーションコードは [Apache License 2.0](LICENSE) です（Copyright 2026 akit37）。スタックチャン本体と同じライセンスです。第三者の部品・モデル・素材は、それぞれの元データの条件に従ってください。
 
 ---
 

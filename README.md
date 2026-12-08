@@ -111,9 +111,9 @@ Tank の画面は、先にスキャンして左舷と右舷へ接続し、両方
 
 Tank を使った機体は、ヨーの角度制限がホイール用の 0 になっています。stackchan-HAKAlien を開くと、NVS の名前空間 `tank` に残した `yaw_min` / `yaw_max` へ戻してから角度で向けます。控えが無いときは 0..1000 を書きます。
 
-※なお、副使への指示に対する動き、また音声による指示については、デバックが完了していません。
-
 ## 謝辞
 
-このプロジェクトは、[@Yeq6X](https://github.com/Yeq6X) 氏の [stackchan-strider](https://github.com/Yeq6X/stackchan-strider) および子供の頃にテーブル筐体ゲームで遊んだ「平安京エイリアン」にインスパイアされて作りました。
+スタックチャンの生みの親であるししかわ氏（[@meganetaaan](https://x.com/meganetaaan)）への最大のリスペクトを。このプロジェクトは、そのオープンな文化の上に立っています。
+
+また、[@Yeq6X](https://github.com/Yeq6X) 氏の [stackchan-strider](https://github.com/Yeq6X/stackchan-strider) および子供の頃にテーブル筐体ゲームで遊んだ「平安京エイリアン」にインスパイアされて作りました。
 

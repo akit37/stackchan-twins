@@ -11,10 +11,20 @@ import {
     playerAct,
     poseFor,
     beginHold,
-} from "./pose.js?v=3";
+} from "./pose.js?v=9";
 
 const DIR_LABEL = { n: "北", e: "東", w: "西", s: "南" };
-const ACT_LABEL = { idle: "待機", dig: "掘る", fill: "埋める" };
+const ACT_LABEL = {
+    idle: "待機",
+    dig: "掘る",
+    fill: "埋める",
+    walk: "移動",
+    cheer: "喜び",
+    roll: "回転",
+    bow: "うなだれ",
+    nod: "うなずき",
+    nod2: "うなずき×2",
+};
 const FACE_LABEL = {
     neutral: "平常",
     happy: "喜び",
@@ -22,6 +32,8 @@ const FACE_LABEL = {
     sad: "悲しみ",
     doubt: "集中",
     sleepy: "居眠り",
+    heart: "ハート",
+    dizzy: "目回し",
 };
 
 const statusEl = document.querySelector("#status");
@@ -110,10 +122,27 @@ function snapshot() {
     const line = currentLine(instance.bubble, instance.time);
     const said = nextSay(sayMemory, line.text, line.until);
     sayMemory = said.memory;
-    const hit = instance.state === "PLAYING" && instance.hitStop > 0;
+    const fxOf = (unit) => {
+        if (!unit || !unit.poseFx) return null;
+        if (instance.time > unit.poseFx.until) {
+            unit.poseFx = null;
+            return null;
+        }
+        if (typeof unit.poseFx.from === "number" && instance.time < unit.poseFx.from) {
+            return null;
+        }
+        return unit.poseFx.kind;
+    };
+    const clearElapsed =
+        instance.state === "STAGE_CLEAR" && typeof instance.clearAt === "number"
+            ? instance.time - instance.clearAt
+            : 0;
     const blue = poseFor({
         state: instance.state,
-        hit,
+        time: instance.time,
+        goAt: instance.goPoseAt || 0,
+        clearElapsed,
+        fx: fxOf(instance.player),
         saying: false,
         dir: instance.player && instance.player.dir,
         moving: !!(instance.player && instance.player.moving),
@@ -123,7 +152,10 @@ function snapshot() {
     });
     const red = poseFor({
         state: instance.state,
-        hit,
+        time: instance.time,
+        goAt: instance.goPoseAt || 0,
+        clearElapsed,
+        fx: fxOf(instance.buddy),
         saying: !!said.say,
         dir: instance.buddy && instance.buddy.dir,
         moving: !!(instance.buddy && instance.buddy.moving),
@@ -307,7 +339,6 @@ function remember(device) {
         characteristic: null,
         canWithout: false,
         canWith: false,
-        forceWithout: false,
         inflight: false,
         dirty: false,
         desired: null,
@@ -330,17 +361,36 @@ async function scan() {
         return;
     }
     scanButton.disabled = true;
+    setStatus("スキャン中… 本体は居眠り画面のままにしてください。");
     try {
-        const device = await navigator.bluetooth.requestDevice({
-            filters: [{ services: [SERVICE_UUID] }, { namePrefix: "StackChanHakalien" }],
-            optionalServices: [SERVICE_UUID],
-        });
+        let device = null;
+        try {
+            device = await navigator.bluetooth.requestDevice({
+                filters: [{ namePrefix: "StackChanHakalien" }],
+                optionalServices: [SERVICE_UUID],
+            });
+        } catch (firstErr) {
+            if (!firstErr || firstErr.name !== "NotFoundError") {
+                throw firstErr;
+            }
+            // フィルタが空のときは一覧から選ぶ（名前で確認）。
+            setStatus("一覧から StackChanHakalien-xxxx を選んでください。");
+            device = await navigator.bluetooth.requestDevice({
+                acceptAllDevices: true,
+                optionalServices: [SERVICE_UUID],
+            });
+            const name = device && device.name ? device.name : "";
+            if (!name.startsWith("StackChanHakalien")) {
+                setStatus(`「${name || "名前なし"}」は違います。StackChanHakalien-xxxx を選んでください。`);
+                return;
+            }
+        }
         remember(device);
         renderList();
         setStatus("青帯か赤帯を押してください。もう 1 台は、もう一度スキャンします。");
     } catch (err) {
         if (err && err.name === "NotFoundError") {
-            setStatus("スキャンをキャンセルしました。");
+            setStatus("キャンセルされました。本体が居眠り（HAKAlien）のままか確認して、もう一度スキャンしてください。");
         } else if (err && err.name === "SecurityError") {
             setStatus("このページは Bluetooth を使えません。HTTPS か localhost で開いてください。");
         } else {
@@ -380,7 +430,6 @@ async function connectEntry(entry) {
     entry.characteristic = characteristic;
     entry.canWithout = flags.canWithout;
     entry.canWith = flags.canWith;
-    entry.forceWithout = !flags.canWithout && flags.canWith;
     entry.connected = true;
     entry.closing = false;
     entry.inflight = false;
@@ -391,42 +440,22 @@ async function connectEntry(entry) {
 async function writePayload(entry, text) {
     const data = new TextEncoder().encode(text);
     const characteristic = entry.characteristic;
-    if (!entry.forceWithout && entry.canWith) {
-        try {
-            if (characteristic.writeValueWithResponse) {
-                await characteristic.writeValueWithResponse(data);
-                return;
-            }
-            if (characteristic.writeValue) {
-                await characteristic.writeValue(data);
-                return;
-            }
-        } catch (err) {
-            if (!entry.canWithout || !characteristic.writeValueWithoutResponse || !canFallback(err)) {
-                throw err;
-            }
-            entry.forceWithout = true;
-        }
-    }
+    // 2 台同時は Write Without Response を優先（With Response だと詰まりやすい）。
     if (entry.canWithout && characteristic.writeValueWithoutResponse) {
         await characteristic.writeValueWithoutResponse(data);
         return;
     }
-    throw new Error("write できないキャラクタリスティックです。");
-}
-
-function canFallback(err) {
-    const name = err && err.name;
-    if (name === "NetworkError" || name === "NotConnectedError") {
-        return false;
+    if (entry.canWith) {
+        if (characteristic.writeValueWithResponse) {
+            await characteristic.writeValueWithResponse(data);
+            return;
+        }
+        if (characteristic.writeValue) {
+            await characteristic.writeValue(data);
+            return;
+        }
     }
-    return (
-        name === "NotSupportedError" ||
-        name === "InvalidModificationError" ||
-        name === "InvalidStateError" ||
-        name === "OperationError" ||
-        name === "DataError"
-    );
+    throw new Error("write できないキャラクタリスティックです。");
 }
 
 function flush(entry, payload) {

@@ -17,7 +17,7 @@ import {
 } from "./pose.js";
 
 const POSE_RE =
-    /^\{"role":"(?:blue|red)","dir":"[news]","act":"(?:idle|dig|fill)","face":"(?:neutral|happy|angry|sad|doubt|sleepy)"(?:,"say":"[^"]*","n":\d+)?\}$/;
+    /^\{"role":"(?:blue|red)","dir":"[news]","act":"(?:idle|dig|fill|walk|cheer|roll|bow|nod|nod2)","face":"(?:neutral|happy|angry|sad|doubt|sleepy|heart|dizzy)"(?:,"say":"[^"]*","n":\d+)?\}$/;
 
 test("screen directions map onto north east west south", () => {
     assert.equal(dirKey({ x: 0, y: -1 }), "n");
@@ -39,6 +39,7 @@ test("start faces north until the officer moves, turns, or digs", () => {
         spawnKey: "e",
     });
     assert.equal(waiting.dir, "n");
+    assert.equal(waiting.act, "idle");
     assert.equal(waiting.face, "neutral");
     assert.equal(waiting.holdNorth, true);
 
@@ -51,7 +52,7 @@ test("start faces north until the officer moves, turns, or digs", () => {
         spawnKey: "e",
     });
     assert.equal(stepped.dir, "e");
-    assert.equal(stepped.act, "idle");
+    assert.equal(stepped.act, "walk");
     assert.equal(stepped.holdNorth, false);
 
     const dug = poseFor({
@@ -67,12 +68,24 @@ test("start faces north until the officer moves, turns, or digs", () => {
     assert.equal(dug.face, "doubt");
 });
 
-test("faces follow the action", () => {
+test("faces and fx follow the action", () => {
     assert.equal(poseFor({ state: "TITLE" }).face, "sleepy");
     assert.equal(poseFor({ state: "TITLE", saying: true }).face, "happy");
-    assert.equal(poseFor({ state: "GAMEOVER" }).face, "sad");
-    assert.equal(poseFor({ state: "STAGE_CLEAR" }).face, "happy");
-    assert.equal(poseFor({ state: "STAGE_CLEAR" }).dir, "n");
+    assert.equal(poseFor({ state: "GAMEOVER", time: 8.2, goAt: 8 }).act, "idle");
+    assert.equal(poseFor({ state: "GAMEOVER", time: 8.2, goAt: 8 }).face, "dizzy");
+    assert.equal(poseFor({ state: "GAMEOVER", time: 8.7, goAt: 8 }).act, "roll");
+    assert.equal(poseFor({ state: "GAMEOVER", time: 8.7, goAt: 8 }).face, "dizzy");
+    assert.equal(poseFor({ state: "GAMEOVER", time: 10.0, goAt: 8 }).act, "bow");
+    assert.equal(poseFor({ state: "STAGE_CLEAR", clearElapsed: 0.1 }).act, "idle");
+    assert.equal(poseFor({ state: "STAGE_CLEAR", clearElapsed: 0.1 }).face, "happy");
+    assert.equal(poseFor({ state: "STAGE_CLEAR", clearElapsed: 0.5 }).act, "cheer");
+    assert.equal(poseFor({ state: "STAGE_CLEAR", clearElapsed: 0.5 }).face, "happy");
+    assert.equal(poseFor({ state: "PLAYING", fx: "heart" }).face, "heart");
+    assert.equal(poseFor({ state: "PLAYING", fx: "roll" }).act, "roll");
+    assert.equal(poseFor({ state: "PLAYING", fx: "nod" }).act, "nod");
+    assert.equal(poseFor({ state: "PLAYING", fx: "nod" }).face, "happy");
+    assert.equal(poseFor({ state: "PLAYING", fx: "nod2" }).act, "nod2");
+    assert.equal(poseFor({ state: "PLAYING", fx: "nod2" }).face, "happy");
     const filling = poseFor({
         state: "PLAYING",
         dir: { x: 0, y: 1 },
@@ -83,17 +96,16 @@ test("faces follow the action", () => {
     });
     assert.equal(filling.dir, "s");
     assert.equal(filling.face, "angry");
-    const hit = poseFor({
+    const northWalk = poseFor({
         state: "PLAYING",
-        dir: { x: -1, y: 0 },
-        act: "dig",
-        hit: true,
-        moving: false,
+        dir: { x: 0, y: -1 },
+        moving: true,
+        act: "idle",
         holdNorth: false,
-        spawnKey: "e",
+        spawnKey: "n",
     });
-    assert.equal(hit.face, "sad");
-    assert.equal(hit.dir, "w");
+    assert.equal(northWalk.act, "walk");
+    assert.equal(northWalk.dir, "n");
 });
 
 test("dig and fill are read from the keys and the buddy work", () => {
@@ -143,6 +155,13 @@ test("quotes are stripped and the JSON stays inside one BLE write", () => {
     const pose = encodePose("red", "n", "idle", "happy", { n: 1, text: "参ります。埋めは拙者が引き受けます" });
     assert.match(pose, POSE_RE);
     assert.ok(new TextEncoder().encode(pose).length <= 180);
+    assert.match(encodePose("blue", "n", "walk", "neutral"), POSE_RE);
+    assert.match(encodePose("blue", "n", "cheer", "happy"), POSE_RE);
+    assert.match(encodePose("red", "n", "roll", "dizzy"), POSE_RE);
+    assert.match(encodePose("blue", "n", "bow", "sad"), POSE_RE);
+    assert.match(encodePose("blue", "n", "nod", "happy"), POSE_RE);
+    assert.match(encodePose("red", "n", "nod2", "happy"), POSE_RE);
+    assert.match(encodePose("blue", "n", "idle", "heart"), POSE_RE);
     assert.equal(encodeRole("blue"), '{"role":"blue"}');
     assert.throws(() => encodePose("blue", "n", "idle", "look"));
     assert.throws(() => encodeRole("left"));

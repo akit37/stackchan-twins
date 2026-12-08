@@ -1,5 +1,6 @@
 #include "command.h"
 
+#include <cstdint>
 #include <cstring>
 
 namespace {
@@ -149,6 +150,30 @@ bool actFromName(const char* name, ActId* act) {
         *act = ActId::Fill;
         return true;
     }
+    if (strcmp(name, "walk") == 0) {
+        *act = ActId::Walk;
+        return true;
+    }
+    if (strcmp(name, "cheer") == 0) {
+        *act = ActId::Cheer;
+        return true;
+    }
+    if (strcmp(name, "roll") == 0) {
+        *act = ActId::Roll;
+        return true;
+    }
+    if (strcmp(name, "bow") == 0) {
+        *act = ActId::Bow;
+        return true;
+    }
+    if (strcmp(name, "nod") == 0) {
+        *act = ActId::Nod;
+        return true;
+    }
+    if (strcmp(name, "nod2") == 0) {
+        *act = ActId::Nod2;
+        return true;
+    }
     return false;
 }
 
@@ -177,6 +202,14 @@ bool faceFromName(const char* name, FaceId* face) {
         *face = FaceId::Sleepy;
         return true;
     }
+    if (strcmp(name, "heart") == 0) {
+        *face = FaceId::Heart;
+        return true;
+    }
+    if (strcmp(name, "dizzy") == 0) {
+        *face = FaceId::Dizzy;
+        return true;
+    }
     return false;
 }
 
@@ -187,7 +220,57 @@ bool isPoseKey(const char* key) {
 
 }  // namespace
 
-int yawAngleFor(DirId dir) {
+namespace {
+
+int lerpAngle(int a, int b, uint32_t t, uint32_t span) {
+    if (span == 0) {
+        return b;
+    }
+    if (t >= span) {
+        return b;
+    }
+    return a + static_cast<int>((static_cast<int64_t>(b - a) * static_cast<int64_t>(t)) / static_cast<int64_t>(span));
+}
+
+}  // namespace
+
+int yawAngleFor(DirId dir, ActId act, uint32_t nowMs, uint32_t actStartedMs) {
+    if (act == ActId::Nod || act == ActId::Nod2) {
+        return kYawNorth;
+    }
+    if (act == ActId::Cheer) {
+        switch ((nowMs / kCheerStepMs) % 4) {
+            case 0:
+                return kYawWest;
+            case 1:
+                return kYawEast;
+            case 2:
+                return kYawNorth;
+            default:
+                return kYawNorth;
+        }
+    }
+    if (act == ActId::Roll) {
+        // 可動範囲いっぱいを高速で往復（ホイール一周は個体を壊すので使わない）。
+        uint32_t t = nowMs - actStartedMs;
+        if (t >= kRollMs) {
+            return kYawNorth;
+        }
+        switch ((t / 200) % 6) {
+            case 0:
+                return kYawWest;
+            case 1:
+                return kYawEast;
+            case 2:
+                return kYawWest;
+            case 3:
+                return kYawEast;
+            case 4:
+                return kYawWest;
+            default:
+                return kYawNorth;
+        }
+    }
     switch (dir) {
         case DirId::North:
             return kYawNorth;
@@ -201,11 +284,50 @@ int yawAngleFor(DirId dir) {
     return kYawNorth;
 }
 
-int pitchAngleFor(ActId act, uint32_t nowMs) {
-    if (act == ActId::Idle) {
+int pitchAngleFor(ActId act, DirId dir, uint32_t nowMs, uint32_t actStartedMs) {
+    if (act == ActId::Dig || act == ActId::Fill) {
+        // 掘る／埋めるは従来どおり正面と上を往復。
+        return ((nowMs / kNodHalfMs) % 2 == 0) ? kPitchNod : kPitchFront;
+    }
+    if (act == ActId::Bow) {
+        return kPitchBow;
+    }
+    if (act == ActId::Roll) {
+        uint32_t t = nowMs - actStartedMs;
+        if (t >= kRollMs) {
+            return kPitchRest;
+        }
+        // 上下も振って目回し感を出す。
+        return ((t / 200) % 2 == 0) ? kPitchRest : kPitchRollLow;
+    }
+    if (act == ActId::Cheer) {
+        // 左右に振るだけ。上下は動かさない（掘る／うなずきと区別）。
         return kPitchRest;
     }
-    return ((nowMs / kNodHalfMs) % 2 == 0) ? kPitchNod : kPitchRest;
+    if (act == ActId::Walk) {
+        if (dir == DirId::North) {
+            return kPitchRest + kPitchNsDelta;
+        }
+        if (dir == DirId::South) {
+            return kPitchRest - kPitchNsDelta;
+        }
+        return kPitchRest;
+    }
+    if (act == ActId::Nod || act == ActId::Nod2) {
+        const uint32_t span = act == ActId::Nod ? kNodOnceMs : kNodTwiceMs;
+        uint32_t t = nowMs - actStartedMs;
+        if (t >= span) {
+            return kPitchRest;
+        }
+        // 少し上 → うなだれまで深く → 少し上（埋め成功の「うん」）。掘る動作と区別する。
+        const uint32_t cycle = kNodOnceMs;
+        const uint32_t local = t % cycle;
+        if (local < 300) {
+            return lerpAngle(kPitchRest, kPitchBow, local, 300);
+        }
+        return lerpAngle(kPitchBow, kPitchRest, local - 300, cycle - 300);
+    }
+    return kPitchRest;
 }
 
 bool parsePoseCommand(const char* json, size_t length, PoseCommand* out) {

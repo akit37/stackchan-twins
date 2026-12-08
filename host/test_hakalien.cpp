@@ -92,15 +92,36 @@ int main() {
     expectRole("{\"dir\":\"n\",\"act\":\"idle\",\"face\":\"neutral\",\"role\":\"blue\"}", false);
     expectRole("{}", false);
 
-    expect(yawAngleFor(DirId::North) == 0, "yaw n");
-    expect(yawAngleFor(DirId::East) == -450, "yaw e");
-    expect(yawAngleFor(DirId::West) == 450, "yaw w");
-    expect(yawAngleFor(DirId::South) == 0, "yaw s");
-    expect(pitchAngleFor(ActId::Idle, 0) == 0, "pitch idle");
-    expect(pitchAngleFor(ActId::Dig, 0) == 280, "pitch dig up");
-    expect(pitchAngleFor(ActId::Dig, 159) == 280, "pitch dig hold");
-    expect(pitchAngleFor(ActId::Fill, 160) == 0, "pitch fill down");
-    expect(pitchAngleFor(ActId::Fill, 320) == 280, "pitch fill up again");
+    expect(yawAngleFor(DirId::North, ActId::Idle, 0, 0) == 0, "yaw n");
+    expect(yawAngleFor(DirId::East, ActId::Idle, 0, 0) == -450, "yaw e");
+    expect(yawAngleFor(DirId::West, ActId::Idle, 0, 0) == 450, "yaw w");
+    expect(yawAngleFor(DirId::South, ActId::Idle, 0, 0) == 0, "yaw s");
+    expect(yawAngleFor(DirId::North, ActId::Roll, 0, 0) == 450, "yaw roll west");
+    expect(yawAngleFor(DirId::North, ActId::Roll, 200, 0) == -450, "yaw roll east");
+    expect(yawAngleFor(DirId::North, ActId::Roll, 1200, 0) == 0, "yaw roll done");
+    expect(pitchAngleFor(ActId::Idle, DirId::North, 0, 0) == 300, "pitch idle rest");
+    expect(pitchAngleFor(ActId::Walk, DirId::North, 0, 0) == 450, "pitch walk north");
+    expect(pitchAngleFor(ActId::Walk, DirId::South, 0, 0) == 150, "pitch walk south");
+    expect(pitchAngleFor(ActId::Walk, DirId::East, 0, 0) == 300, "pitch walk east");
+    expect(pitchAngleFor(ActId::Dig, DirId::North, 0, 0) == 280, "pitch dig up");
+    expect(pitchAngleFor(ActId::Dig, DirId::North, 159, 0) == 280, "pitch dig hold");
+    expect(pitchAngleFor(ActId::Fill, DirId::North, 160, 0) == 0, "pitch fill down");
+    expect(pitchAngleFor(ActId::Fill, DirId::North, 320, 0) == 280, "pitch fill up again");
+    expect(pitchAngleFor(ActId::Bow, DirId::North, 0, 0) == -200, "pitch bow");
+    expect(pitchAngleFor(ActId::Roll, DirId::North, 200, 0) == -250, "pitch roll low");
+    expect(pitchAngleFor(ActId::Roll, DirId::North, 1200, 0) == 300, "pitch roll done");
+    expectPose("{\"dir\":\"n\",\"act\":\"walk\",\"face\":\"neutral\"}", true, DirId::North, ActId::Walk);
+    expectPose("{\"dir\":\"n\",\"act\":\"cheer\",\"face\":\"happy\"}", true, DirId::North, ActId::Cheer, FaceId::Happy);
+    expectPose("{\"dir\":\"n\",\"act\":\"roll\",\"face\":\"dizzy\"}", true, DirId::North, ActId::Roll, FaceId::Dizzy);
+    expectPose("{\"dir\":\"n\",\"act\":\"bow\",\"face\":\"sad\"}", true, DirId::North, ActId::Bow, FaceId::Sad);
+    expectPose("{\"dir\":\"n\",\"act\":\"nod\",\"face\":\"happy\"}", true, DirId::North, ActId::Nod, FaceId::Happy);
+    expectPose("{\"dir\":\"n\",\"act\":\"nod2\",\"face\":\"happy\"}", true, DirId::North, ActId::Nod2, FaceId::Happy);
+    expect(pitchAngleFor(ActId::Nod, DirId::North, 0, 0) == 300, "pitch nod start");
+    expect(pitchAngleFor(ActId::Nod, DirId::North, 300, 0) == -200, "pitch nod bottom");
+    expect(pitchAngleFor(ActId::Nod, DirId::North, 720, 0) == 300, "pitch nod done");
+    expect(pitchAngleFor(ActId::Nod2, DirId::North, 720, 0) == 300, "pitch nod2 mid");
+    expect(pitchAngleFor(ActId::Nod2, DirId::North, 1020, 0) == -200, "pitch nod2 second bottom");
+    expectPose("{\"dir\":\"n\",\"act\":\"idle\",\"face\":\"heart\"}", true, DirId::North, ActId::Idle, FaceId::Heart);
 
     if (g_failed != 0) {
         std::printf("%d failed\n", g_failed);

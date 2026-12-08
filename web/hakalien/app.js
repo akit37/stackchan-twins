@@ -137,10 +137,15 @@ function snapshot() {
 }
 
 function renderLive(shot) {
-    const text = `${describe("blue", shot.blue, "")}　／　${describe("red", shot.red, shot.line)}`;
-    liveEl.textContent = text;
+    const blue = describe("blue", shot.blue, "");
+    const red = describe("red", shot.red, shot.line);
+    liveEl.textContent = `${blue}　／　${red}`;
     try {
-        frame.contentWindow && frame.contentWindow.postMessage({ type: "hakalien-live", text }, "*");
+        frame.contentWindow && frame.contentWindow.postMessage({
+            type: "hakalien-live",
+            blue,
+            red,
+        }, "*");
     } catch (_err) {}
 }
 

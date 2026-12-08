@@ -128,14 +128,25 @@
     }
 
     .hud {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 2px 10px;
-      padding: 6px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 8px 0;
       border-top: 1px solid var(--gold);
       border-bottom: 1px solid var(--line);
       font-size: 12px;
       letter-spacing: 0.04em;
+    }
+
+    .hud-scores, .hud-lives, .hud-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px 14px;
+      align-items: baseline;
+    }
+
+    .hud-lives {
+      gap: 2px 18px;
     }
 
     .hud b {
@@ -145,22 +156,28 @@
       letter-spacing: 0;
     }
 
+    .hud b.hearts {
+      font-family: "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
+      font-weight: 400;
+      letter-spacing: -0.12em;
+      color: #ff4d6d;
+    }
+
     .hud .warn b { color: var(--blood); }
 
     .link-live {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
       color: var(--dim);
       font-size: 10px;
-      line-height: 1.35;
+      line-height: 1.4;
+    }
+
+    .link-live div {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-    }
-
-    .heard {
-      min-height: 1.1em;
-      color: var(--dim);
-      font-size: 11px;
-      letter-spacing: 0.04em;
     }
 
     .reply {
@@ -172,17 +189,25 @@
 
     .dock {
       display: flex;
+      flex-direction: column;
       gap: 6px;
+    }
+
+    .dock-row {
+      display: flex;
+      gap: 6px;
+      align-items: stretch;
     }
 
     .dock input {
       flex: 1;
       min-width: 0;
+      width: 100%;
       background: #000;
       color: var(--ink);
       border: 1px solid var(--line);
-      padding: 6px 7px;
-      font-size: 13px;
+      padding: 8px 8px;
+      font-size: 14px;
       border-radius: 0;
     }
 
@@ -191,7 +216,7 @@
       border-color: var(--gold);
     }
 
-    .dock button, .seals button, .sound, .quit, .llm, .pad button {
+    .dock button, .seals button, .sound, .quit, .pad button {
       background: #000;
       color: var(--ink);
       border: 1px solid var(--line);
@@ -199,34 +224,41 @@
       cursor: pointer;
     }
 
-    .dock button { padding: 0 8px; font-size: 12px; }
+    /* 伝える／マイクは操作系：塗り寄り */
+    .dock button {
+      padding: 0 12px;
+      min-height: 36px;
+      font-size: 12px;
+      background: #1a1610;
+      border-color: var(--gold);
+      color: var(--gold);
+      letter-spacing: 0.04em;
+      flex: 0 0 auto;
+    }
+
+    .dock-mic {
+      width: 100%;
+    }
 
     .dock button.on {
+      background: #3a1814;
       border-color: var(--blood);
       color: #fff;
     }
 
-    .llm {
-      color: var(--gold);
-      border-color: var(--line);
-    }
-
-    .llm.on {
-      border-color: var(--gold);
-      color: #fff8e0;
+    .dock button:hover {
       background: #2a2210;
+      color: #fff8e0;
     }
 
-    .llm:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-      color: var(--dim);
-    }
-
-    #orderInput.llm-echo {
+    .llm-result {
+      min-height: 1.1em;
       color: var(--gold);
-      border-color: var(--gold);
+      font-size: 12px;
+      letter-spacing: 0.04em;
     }
+
+    .llm-result[hidden] { display: none; }
 
     .seals {
       display: flex;
@@ -234,10 +266,14 @@
       gap: 5px;
     }
 
-    .seals button, .llm {
+    /* 定型指令は銘（文字ボタン） */
+    .seals button {
       padding: 4px 8px;
       font-size: 13px;
       letter-spacing: 0.06em;
+      background: transparent;
+      border-style: dashed;
+      color: var(--ink);
     }
 
     .quit, .sound {
@@ -248,31 +284,10 @@
       flex: 0 0 auto;
     }
 
-    .llm-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .llm-row .llm {
-      flex: 0 0 auto;
-      white-space: nowrap;
-    }
-
-    .llm-note {
-      font-size: 10px;
-      color: var(--dim);
-      line-height: 1.35;
-    }
-
-    .seals button:hover, .dock button:hover, .sound:hover {
+    .seals button:hover, .sound:hover {
       border-color: var(--gold);
+      border-style: solid;
       color: #fff;
-    }
-
-    .llm:hover:not(:disabled) {
-      border-color: var(--gold);
-      color: #fff8e0;
     }
 
     .quit:hover { border-color: var(--blood); color: #fff; }
@@ -357,37 +372,44 @@
         <div class="titleline">HAKAlien</div>
         <button type="button" id="btnSound" class="sound">音 入</button>
       </div>
-      <div class="link-live" id="linkLive">青帯 —　赤帯 —</div>
+      <div class="link-live">
+        <div id="linkLiveBlue">青帯 —</div>
+        <div id="linkLiveRed">赤帯 —</div>
+      </div>
       <div class="hud">
-        <span>得点 <b id="scoreVal">000000</b></span>
-        <span>最高 <b id="highVal">000000</b></span>
-        <span>第<b id="stageVal">1</b>面</span>
-        <span>青帯 <b id="playerLivesVal">●●●</b></span>
-        <span>赤帯 <b id="buddyLivesVal">●●●</b></span>
-        <span id="timeWrap">刻 <b id="timeVal">3:00</b></span>
+        <div class="hud-scores">
+          <span>得点 <b id="scoreVal">000000</b></span>
+          <span>最高 <b id="highVal">000000</b></span>
+        </div>
+        <div class="hud-lives">
+          <span>青帯 <b id="playerLivesVal" class="hearts">❤️❤️❤️</b></span>
+          <span>赤帯 <b id="buddyLivesVal" class="hearts">❤️❤️❤️</b></span>
+        </div>
+        <div class="hud-meta">
+          <span>第<b id="stageVal">1</b>面</span>
+          <span id="timeWrap">刻 <b id="timeVal">3:00</b></span>
+        </div>
       </div>
 
-      <div class="heard" id="heard"></div>
       <div class="reply" id="reply">副使は指令を待っています</div>
 
       <div class="dock">
-        <input id="orderInput" type="text" maxlength="48" autocomplete="off" autocapitalize="off" spellcheck="false"
-               placeholder="指令（掘って / 埋めて / 七条へ）" aria-label="副使への指令">
-        <button type="button" id="btnSend">伝える</button>
-        <button type="button" id="btnMic" aria-pressed="false">マイク</button>
+        <div class="dock-row">
+          <input id="orderInput" type="text" maxlength="48" autocomplete="off" autocapitalize="off" spellcheck="false"
+                 placeholder="指令（掘って / 埋めて / 七条へ）" aria-label="副使への指令">
+          <button type="button" id="btnSend" class="dock-act">伝える</button>
+        </div>
+        <button type="button" id="btnMic" class="dock-act dock-mic" aria-pressed="false">マイク</button>
       </div>
+      <div class="llm-result" id="llmResult" hidden></div>
 
       <div class="seals">
-        <button type="button" data-order="ついて来い">つけ</button>
+        <button type="button" data-order="付け">付け</button>
         <button type="button" data-order="穴を掘って">掘って</button>
         <button type="button" data-order="埋めて">埋めて</button>
         <button type="button" data-order="挟み撃ち">挟め</button>
         <button type="button" data-order="待て">待て</button>
-        <button type="button" data-order="おまかせ">おまかせ</button>
-      </div>
-      <div class="llm-row">
-        <button type="button" id="btnLlm" class="llm" aria-pressed="false" disabled title="設定で LM Studio の接続を確認してください">LLMに頼む</button>
-        <span class="llm-note" id="llmNote">設定で接続確認後に使えます</span>
+        <button type="button" data-order="お任せ">お任せ</button>
       </div>
 
       <div class="pad">
@@ -444,7 +466,7 @@
       right: { x: 1, y:  0, name: '右' }
     };
     const DIRS = [DIR.up, DIR.down, DIR.left, DIR.right];
-    const ALIEN_COLORS = ['#e24b4b', '#3aaa5a', '#e0b03a', '#8a63c9', '#3aa0c9', '#e07a3a'];
+    const ALIEN_COLORS = ['#7ed957', '#9be36a', '#5ecf4a', '#a8e063', '#6bcf5c', '#8fd84a'];
 
     function mulberry32(seed) {
       let a = seed >>> 0;
@@ -651,7 +673,7 @@
       if (!kind) {
         if (jo != null || suji != null) kind = 'goto';
         else if (dir || /行け|いけ|進め|すすめ|向か/.test(text)) kind = 'go';
-        else if (/おまかせ|任せ|自由|よろしく/.test(text)) kind = 'auto';
+        else if (/お任せ|おまかせ|任せ|自由|よろしく/.test(text)) kind = 'auto';
         else kind = 'unknown';
       }
 
@@ -764,9 +786,9 @@
         this.initStage();
         this.bind();
         this.updateHud(true);
-        const heard = document.getElementById('heard');
-        if (heard && !window.isSecureContext) {
-          heard.textContent = 'マイクは localhost で使えます。文字の指令はそのまま使えます。';
+        if (!window.isSecureContext) {
+          const reply = document.getElementById('reply');
+          if (reply) reply.textContent = 'マイクは localhost で使えます。文字の指令はそのまま使えます。';
         }
       }
 
@@ -913,7 +935,7 @@
         this.buddy.invuln = 1.4;
         this.buddy.order = this.makeOrder({ kind: 'auto' });
         this.sound.play('start');
-        this.say('参ります。おまかせで参ります', 2);
+        this.say('参ります。お任せで参ります', 2);
         this.updateHud(true);
       }
 
@@ -943,7 +965,7 @@
         if (this.buddyAlive()) {
           this.buddy.invuln = 1.4;
           this.buddy.order = this.makeOrder({ kind: 'auto' });
-          this.say('第' + this.stage + '面です。おまかせで参ります', 2);
+          this.say('第' + this.stage + '面です。お任せで参ります', 2);
         } else {
           this.say('第' + this.stage + '面です。単独で参ります', 2);
         }
@@ -2192,7 +2214,7 @@
           return this.urgentTrapped() ? '埋めます' : '埋め戻します';
         }
         if (p.kind === 'pincer') return '向こう側を塞ぎます';
-        if (p.kind === 'auto') return 'おまかせください';
+        if (p.kind === 'auto') return 'お任せください';
         if (p.kind === 'there') {
           if (p.mode !== 'fill') return 'そこを掘ります';
           const c = this.player.gx + this.player.dir.x;
@@ -2217,7 +2239,7 @@
         if (p.kind === 'follow') return 'ついて来い';
         if (p.kind === 'fill') return '埋めて';
         if (p.kind === 'pincer') return '挟み撃ち';
-        if (p.kind === 'auto') return 'おまかせ';
+        if (p.kind === 'auto') return 'お任せ';
         if (p.kind === 'there') return p.mode === 'fill' ? 'そこを埋めて' : 'そこを掘って';
         if (p.kind === 'goto') return place + 'へ';
         if (p.kind === 'go') return dname + 'へ' + (p.steps ? p.steps + '歩' : '行け');
@@ -2232,33 +2254,24 @@
       setLlmAvailable(ok, base) {
         this.llmAvailable = !!ok;
         if (base !== undefined) this.llmBase = base || '';
-        const btn = document.getElementById('btnLlm');
-        const note = document.getElementById('llmNote');
-        if (!btn) return;
-        btn.disabled = !this.llmAvailable;
-        if (!this.llmAvailable) {
-          this.llm = false;
-          btn.classList.remove('on');
-          btn.setAttribute('aria-pressed', 'false');
-          btn.title = '設定で LM Studio の接続を確認してください';
-          if (note) note.textContent = '設定で接続確認後に使えます';
-        } else {
-          btn.title = 'ルールで拾えない言い回しを LLM に解釈させます';
-          if (note) note.textContent = this.llm ? '解釈できない言葉だけ LLM へ' : 'オフ（押すとオン）';
-        }
+        // トグル不要。接続できていれば未知の言い回しだけ自動で LLM へ。
+        this.llm = this.llmAvailable;
       }
 
-      showLlmOrder(text) {
+      fillOrderInput(text) {
         const input = document.getElementById('orderInput');
-        if (!input) return;
-        input.value = text;
-        input.classList.add('llm-echo');
+        if (input) input.value = text;
       }
 
-      clearLlmEcho() {
-        const input = document.getElementById('orderInput');
-        if (!input) return;
-        input.classList.remove('llm-echo');
+      showLlmResult(text) {
+        const el = document.getElementById('llmResult');
+        if (!el) return;
+        el.hidden = !text;
+        el.textContent = text ? ('解釈「' + text + '」') : '';
+      }
+
+      clearLlmResult() {
+        this.showLlmResult('');
       }
 
       submitOrder(raw, source) {
@@ -2268,8 +2281,8 @@
         if (source === 'voice' && text === this.lastCmd && performance.now() - this.lastCmdAt < 700) return;
         this.lastCmd = text;
         this.lastCmdAt = performance.now();
-        const heard = document.getElementById('heard');
-        if (heard) heard.textContent = '聞いた「' + text + '」';
+        this.fillOrderInput(text);
+        this.clearLlmResult();
 
         if ((this.state === 'TITLE' || this.state === 'GAMEOVER') &&
             /もう一回|再戦|スタート|はじめる|はじめ|出仕/.test(norm)) {
@@ -2280,9 +2293,9 @@
           this.say('まだ出仕の前です', 2);
           return;
         }
-        this.clearLlmEcho();
         const parsed = parseOrder(text);
-        if (parsed.kind === 'unknown' && this.llm && this.llmAvailable) {
+        // 基本命令はルールで処理。拾えないときだけ LLM（接続済みなら自動）。
+        if (parsed.kind === 'unknown' && this.llmAvailable) {
           this.askLlm(text);
           return;
         }
@@ -2362,8 +2375,8 @@
           };
           if (parsed.kind === 'go' && !parsed.dir) throw new Error('dir');
           const label = this.formatOrderText(parsed);
-          if (label) this.showLlmOrder(label);
-          // 指令欄は結果表示。伝えるボタンは不要で、すぐ副使へ渡す。
+          if (label) this.showLlmResult(label);
+          // 指令枠は聞き取り原文のまま。解釈は下段。すぐ副使へ渡す。
           this.applyParsed(parsed, '指示を承りました');
         } catch (e) {
           if (seq !== this.orderSeq) return;
@@ -2403,8 +2416,8 @@
         if (score) score.textContent = String(this.score).padStart(6, '0');
         if (high) high.textContent = String(this.high).padStart(6, '0');
         if (stage) stage.textContent = String(this.stage);
-        if (pLives) pLives.textContent = this.playerLives > 0 ? '●'.repeat(this.playerLives) : '—';
-        if (bLives) bLives.textContent = this.buddyLives > 0 ? '●'.repeat(this.buddyLives) : '—';
+        if (pLives) pLives.textContent = this.playerLives > 0 ? '❤️'.repeat(this.playerLives) : '—';
+        if (bLives) bLives.textContent = this.buddyLives > 0 ? '❤️'.repeat(this.buddyLives) : '—';
         if (force) this.updateHudClock();
       }
 
@@ -2455,24 +2468,18 @@
         window.addEventListener('blur', () => { this.keys = {}; });
 
         const input = document.getElementById('orderInput');
-        input.addEventListener('input', () => this.clearLlmEcho());
+        input.addEventListener('input', () => this.clearLlmResult());
         input.addEventListener('keydown', (e) => {
           if (e.isComposing || e.keyCode === 229) return;
           if (e.key === 'Enter') {
             e.preventDefault();
-            const v = input.value;
-            input.value = '';
-            this.clearLlmEcho();
-            this.submitOrder(v, 'text');
+            this.submitOrder(input.value, 'text');
           }
         });
 
         document.getElementById('btnSend').addEventListener('click', () => {
           this.sound.init();
-          const v = input.value;
-          input.value = '';
-          this.clearLlmEcho();
-          this.submitOrder(v, 'text');
+          this.submitOrder(input.value, 'text');
         });
 
         document.querySelectorAll('[data-order]').forEach(btn => {
@@ -2515,16 +2522,6 @@
           document.getElementById('btnSound').textContent = this.sound.enabled ? '音 入' : '音 切';
         });
 
-        document.getElementById('btnLlm').addEventListener('click', (e) => {
-          if (!this.llmAvailable || e.currentTarget.disabled) return;
-          this.llm = !this.llm;
-          e.currentTarget.classList.toggle('on', this.llm);
-          e.currentTarget.setAttribute('aria-pressed', this.llm ? 'true' : 'false');
-          const note = document.getElementById('llmNote');
-          if (note) note.textContent = this.llm ? '解釈できない言葉だけ LLM へ' : 'オフ（押すとオン）';
-          this.say(this.llm ? 'LLMに頼ります' : 'LLMを外しました', 2);
-          e.currentTarget.blur();
-        });
         this.setLlmAvailable(false);
 
         document.getElementById('btnQuit').addEventListener('click', () => {
@@ -2545,8 +2542,10 @@
 
         window.addEventListener('message', (event) => {
           if (!event.data || event.data.type !== 'hakalien-live') return;
-          const el = document.getElementById('linkLive');
-          if (el) el.textContent = event.data.text || '青帯 —　赤帯 —';
+          const blue = document.getElementById('linkLiveBlue');
+          const red = document.getElementById('linkLiveRed');
+          if (blue) blue.textContent = event.data.blue || '青帯 —';
+          if (red) red.textContent = event.data.red || '赤帯 —';
         });
 
         window.addEventListener('resize', () => this.fit());
@@ -2568,10 +2567,10 @@
       setupMic() {
         const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
         const btn = document.getElementById('btnMic');
-        const heard = document.getElementById('heard');
+        const reply = document.getElementById('reply');
         if (!SR) {
           btn.textContent = 'マイク不可';
-          if (heard && window.isSecureContext) heard.textContent = 'このブラウザは音声認識に対応していません。文字で指令できます。';
+          if (reply && window.isSecureContext) reply.textContent = 'このブラウザは音声認識に対応していません。文字で指令できます。';
           return;
         }
         const rec = new SR();
@@ -2605,7 +2604,7 @@
             if (event.results[i].isFinal) finalText += this.pickVoiceTranscript(event.results[i]);
             else interim += event.results[i][0].transcript;
           }
-          if (interim && heard) heard.textContent = '聞き取り「' + interim + '」';
+          if (interim) this.fillOrderInput(interim);
           if (finalText) this.submitOrder(finalText, 'voice');
         };
         rec.onerror = (event) => {
@@ -2615,7 +2614,7 @@
             btn.classList.remove('on');
             btn.textContent = 'マイク';
             btn.setAttribute('aria-pressed', 'false');
-            if (heard) heard.textContent = 'マイクが許されていません。ブラウザの設定を確認してください。';
+            if (reply) reply.textContent = 'マイクが許されていません。ブラウザの設定を確認してください。';
             return;
           }
           // aborted / no-speech などは continuous 再開に任せる。それ以外は止めて見せる。
@@ -2624,7 +2623,7 @@
             btn.classList.remove('on');
             btn.textContent = 'マイク';
             btn.setAttribute('aria-pressed', 'false');
-            if (heard) heard.textContent = 'マイクを開始できません（' + event.error + '）';
+            if (reply) reply.textContent = 'マイクを開始できません（' + event.error + '）';
           }
         };
         rec.onend = () => {
@@ -2658,8 +2657,8 @@
         this.drawPath(ctx);
         this.drawBrackets(ctx);
         this.drawAliens(ctx);
-        this.drawOfficer(ctx, this.player, '#2458a8');
-        if (this.buddyAlive()) this.drawRobot(ctx, this.buddy);
+        this.drawStackChan(ctx, this.player, '#2458a8');
+        if (this.buddyAlive()) this.drawStackChan(ctx, this.buddy, '#b4232a');
         this.drawMark(ctx);
         this.drawFx(ctx);
         this.drawLabels(ctx);
@@ -2755,90 +2754,118 @@
       drawAliens(ctx) {
         for (const a of this.aliens) {
           const x = Math.round(a.x + TILE / 2);
-          const y = Math.round(a.y + TILE / 2 + (a.trapped ? 3 : 0));
-          const bob = a.trapped ? Math.sin(this.time * 10 + a.id) * 1.2 : Math.sin(this.time * 12 + a.id) * 0.6;
-          ctx.fillStyle = a.color;
+          const y = Math.round(a.y + TILE / 2 + (a.trapped ? 4 : 0));
+          const bob = a.trapped ? Math.sin(this.time * 10 + a.id) * 1.2 : Math.sin(this.time * 12 + a.id) * 0.7;
+          const r = a.trapped ? 7 : 9;
+          // 丸いライム緑の住人（アイコン寄せ）
+          ctx.fillStyle = a.color || '#7ed957';
           ctx.beginPath();
-          ctx.arc(x, y + bob, a.trapped ? 6 : 8, 0, Math.PI * 2);
+          ctx.arc(x, y + bob, r, 0, Math.PI * 2);
           ctx.fill();
-          ctx.strokeStyle = '#140c08';
+          ctx.strokeStyle = '#1e3a14';
           ctx.lineWidth = 1;
           ctx.stroke();
           if (!a.trapped) {
-            const foot = Math.sin(this.time * 14 + a.id) * 1.4;
-            ctx.fillRect(x - 7, y + 5 + foot, 3, 3);
-            ctx.fillRect(x + 4, y + 5 - foot, 3, 3);
+            const foot = Math.sin(this.time * 14 + a.id) * 1.2;
+            ctx.fillStyle = '#5bb83a';
+            ctx.fillRect(x - 8, y + 6 + foot, 4, 3);
+            ctx.fillRect(x + 4, y + 6 - foot, 4, 3);
           }
-          ctx.fillStyle = '#fff';
-          const ex = x - 3 + a.dir.x * 1.4;
-          const ey = y - 2 + a.dir.y + bob;
+          const faceY = y - 1 + bob;
           if (a.trapped) {
-            ctx.strokeStyle = '#3a120c';
+            ctx.strokeStyle = '#1e3a14';
             ctx.beginPath();
-            ctx.moveTo(ex, ey); ctx.lineTo(ex + 3, ey + 3);
-            ctx.moveTo(ex + 3, ey); ctx.lineTo(ex, ey + 3);
-            ctx.moveTo(ex + 5, ey); ctx.lineTo(ex + 8, ey + 3);
-            ctx.moveTo(ex + 8, ey); ctx.lineTo(ex + 5, ey + 3);
+            ctx.moveTo(x - 4, faceY - 1); ctx.lineTo(x - 1, faceY + 2);
+            ctx.moveTo(x - 1, faceY - 1); ctx.lineTo(x - 4, faceY + 2);
+            ctx.moveTo(x + 1, faceY - 1); ctx.lineTo(x + 4, faceY + 2);
+            ctx.moveTo(x + 4, faceY - 1); ctx.lineTo(x + 1, faceY + 2);
             ctx.stroke();
           } else {
-            ctx.fillRect(ex, ey, 3, 3);
-            ctx.fillRect(ex + 5, ey, 3, 3);
-            ctx.fillStyle = '#140c08';
-            ctx.fillRect(ex + a.dir.x, ey + 1, 1.5, 1.5);
-            ctx.fillRect(ex + 5 + a.dir.x, ey + 1, 1.5, 1.5);
+            ctx.fillStyle = '#12161b';
+            ctx.beginPath();
+            ctx.arc(x - 3 + a.dir.x, faceY + a.dir.y * 0.5, 1.7, 0, Math.PI * 2);
+            ctx.arc(x + 3 + a.dir.x, faceY + a.dir.y * 0.5, 1.7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(x - 3.5 + a.dir.x, faceY - 1 + a.dir.y * 0.5, 1.2, 1.2);
+            ctx.fillRect(x + 2.5 + a.dir.x, faceY - 1 + a.dir.y * 0.5, 1.2, 1.2);
+            ctx.fillStyle = '#f4a6b8';
+            ctx.fillRect(x - 6, faceY + 2, 2, 1.5);
+            ctx.fillRect(x + 4, faceY + 2, 2, 1.5);
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.arc(x, faceY + 3, 2.2, 0.15 * Math.PI, 0.85 * Math.PI);
+            ctx.stroke();
           }
         }
       }
 
-      drawOfficer(ctx, unit, sash) {
+      /** アイコン寄せの白い箱頭スタックチャン。band は鉢巻色。 */
+      drawStackChan(ctx, unit, band) {
         if (!unit) return;
         if (this.state === 'PLAYING' && unit.invuln > 0 && Math.floor(this.time * 12) % 2 === 0) return;
-        const x = Math.round(unit.x + TILE / 2 + unit.dir.x);
-        const y = Math.round(unit.y + TILE / 2 + unit.dir.y);
-        ctx.fillStyle = '#111';
-        ctx.fillRect(x - 4, y + 5, 3, 4);
-        ctx.fillRect(x + 1, y + 5, 3, 4);
-        ctx.fillStyle = '#f4f1e6';
-        ctx.fillRect(x - 6, y - 4, 12, 10);
-        ctx.fillStyle = sash;
-        ctx.fillRect(x - 6, y - 1, 12, 3);
-        ctx.fillStyle = '#f0c9a0';
-        ctx.fillRect(x - 3, y - 9, 7, 6);
-        ctx.fillStyle = '#161616';
-        ctx.fillRect(x - 4, y - 12, 8, 3);
-        ctx.fillRect(x - 2 + unit.dir.x, y - 7 + unit.dir.y, 1.5, 1.5);
-        ctx.fillRect(x + 2 + unit.dir.x, y - 7 + unit.dir.y, 1.5, 1.5);
-      }
-
-      drawRobot(ctx, unit) {
-        if (!unit) return;
-        if (this.state === 'PLAYING' && unit.invuln > 0 && Math.floor(this.time * 12) % 2 === 0) return;
-        const x = Math.round(unit.x + TILE / 2 + unit.dir.x);
-        const y = Math.round(unit.y + TILE / 2 + unit.dir.y);
+        const x = Math.round(unit.x + TILE / 2);
+        const y = Math.round(unit.y + TILE / 2);
+        const dx = unit.dir.x;
+        const dy = unit.dir.y;
         const step = unit.moving ? (Math.floor(this.time * 10) % 2) : 0;
-        ctx.fillStyle = '#9aa3ab';
-        ctx.fillRect(x - 1, y - 16, 2, 3);
-        ctx.fillStyle = '#d5dbe1';
-        ctx.fillRect(x - 2, y - 17, 4, 2);
-        ctx.fillStyle = '#6e777f';
-        ctx.fillRect(x - 4, y - 13, 8, 6);
-        ctx.fillStyle = '#12161b';
-        ctx.fillRect(x - 3, y - 11, 6, 3);
-        ctx.fillStyle = '#e7eef5';
-        ctx.fillRect(x - 2 + unit.dir.x, y - 10 + unit.dir.y, 1.5, 1.5);
-        ctx.fillRect(x + 1 + unit.dir.x, y - 10 + unit.dir.y, 1.5, 1.5);
-        ctx.fillStyle = '#5c656e';
-        ctx.fillRect(x - 5, y - 6, 10, 9);
+
+        // 体
+        ctx.fillStyle = '#f4f6f8';
+        ctx.fillRect(x - 6, y - 1, 12, 9);
+        ctx.fillStyle = '#d9dee4';
+        ctx.fillRect(x - 6, y + 7, 12, 2);
+        // 脚
         ctx.fillStyle = '#c5ccd3';
-        ctx.fillRect(x - 2, y - 5, 4, 3);
-        ctx.fillStyle = '#b4232a';
-        ctx.fillRect(x - 5, y - 1, 10, 2);
-        ctx.fillStyle = '#3a4148';
-        ctx.fillRect(x - 4, y + 3, 3, 5 + step);
-        ctx.fillRect(x + 1, y + 3, 3, 5 - step);
-        ctx.fillStyle = '#2a3036';
-        ctx.fillRect(x - 4, y + 7, 3, 2);
-        ctx.fillRect(x + 1, y + 7, 3, 2);
+        ctx.fillRect(x - 5, y + 8, 4, 4 + step);
+        ctx.fillRect(x + 1, y + 8, 4, 4 - step);
+        // 腕
+        ctx.fillStyle = '#e7eef5';
+        ctx.fillRect(x - 9, y + 1, 3, 5);
+        ctx.fillRect(x + 6, y + 1, 3, 5);
+
+        // 頭（白い箱）
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(x - 8, y - 15, 16, 14);
+        ctx.strokeStyle = '#b8c0c8';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x - 8, y - 15, 16, 14);
+
+        // 顔パネル
+        ctx.fillStyle = '#12161b';
+        ctx.fillRect(x - 6, y - 12, 12, 9);
+
+        // 目
+        ctx.fillStyle = '#f5f7fa';
+        ctx.beginPath();
+        ctx.arc(x - 2.5 + dx, y - 8 + dy, 2.1, 0, Math.PI * 2);
+        ctx.arc(x + 2.5 + dx, y - 8 + dy, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0b0d10';
+        ctx.beginPath();
+        ctx.arc(x - 2.2 + dx * 1.2, y - 7.7 + dy * 1.2, 1.1, 0, Math.PI * 2);
+        ctx.arc(x + 2.8 + dx * 1.2, y - 7.7 + dy * 1.2, 1.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(x - 3.1 + dx, y - 9 + dy, 1, 1);
+        ctx.fillRect(x + 1.9 + dx, y - 9 + dy, 1, 1);
+
+        // 頬・口
+        ctx.fillStyle = '#f4a6b8';
+        ctx.fillRect(x - 5.5, y - 6, 2, 1.5);
+        ctx.fillRect(x + 3.5, y - 6, 2, 1.5);
+        ctx.strokeStyle = '#f5f7fa';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(x + dx * 0.3, y - 5.2 + dy * 0.3, 2, 0.2 * Math.PI, 0.8 * Math.PI);
+        ctx.stroke();
+
+        // 鉢巻
+        ctx.fillStyle = band;
+        ctx.fillRect(x - 8, y - 16, 16, 3);
+        ctx.fillRect(x + 7, y - 17, 5, 2);
+        ctx.fillRect(x + 10, y - 15, 3, 2);
       }
 
       drawMark(ctx) {
@@ -2951,8 +2978,10 @@
       ok('pincer', parseOrder('挟み撃ち').kind === 'pincer');
       ok('follow', parseOrder('ついて来い').kind === 'follow');
       ok('follow short', parseOrder('つけ').kind === 'follow');
+      ok('follow tsuke', parseOrder('付け').kind === 'follow');
       ok('hold', parseOrder('待て').kind === 'hold');
       ok('auto', parseOrder('おまかせ').kind === 'auto');
+      ok('auto polite', parseOrder('お任せ').kind === 'auto');
       ok('go', parseOrder('右へ行け').kind === 'go' && parseOrder('右へ行け').dir === 'right');
       ok('steps', parseOrder('右へ三歩').steps === 3 && parseOrder('右へ三歩').kind === 'go');
       ok('goto jo', parseOrder('五条へ').kind === 'goto' && parseOrder('五条へ').jo === 4);
@@ -3089,7 +3118,7 @@
         for (let c = 0; c < GRID; c++) if (game.holes[r][c].level > 0) startDug += 1;
       }
       ok('start no forced dig', startDug === 0);
-      game.submitOrder('おまかせ', 'button');
+      game.submitOrder('お任せ', 'button');
       for (let i = 0; i < 80; i++) game.update(0.05);
       let afterAuto = 0;
       for (let r = 0; r < GRID; r++) {

@@ -25,7 +25,7 @@
         <p id="live" class="live" aria-live="polite">青帯 —　赤帯 —</p>
         <section class="llm-panel" aria-labelledby="llm-heading">
             <h2 id="llm-heading">LLM</h2>
-            <p>ルールで拾えない言い回しだけ、手元の <strong>LM Studio</strong> に解釈させます。Local Server を起動したまま、このページは <code>cd web && python3 serve.py</code> で開いてください（CORS を避けるため <code>/v1</code> を中継します）。接続確認が通ると、ゲーム内の「LLMに頼む」が使えます。言い回しの例はゲーム画面にあります。</p>
+            <p>ルールで拾えない言い回しだけ、手元の <strong>LM Studio</strong> に自動で解釈させます。Local Server を起動したまま、このページは <code>cd web && python3 serve.py</code> で開いてください（CORS を避けるため <code>/v1</code> を中継します）。接続確認が通れば、ゲーム中は未知の指令だけ LLM へ回ります（「掘って」など基本命令はそのまま）。</p>
             <div class="llm-check-row">
                 <button id="llm-check" type="button">接続を確認</button>
                 <p id="llm-status" class="llm-status" aria-live="polite">未確認</p>
@@ -34,8 +34,8 @@
         <p class="go"><button id="to-game" class="primary" type="button">ゲームへ</button></p>
     </section>
     <section id="play" class="play">
-        <iframe id="game" title="stackchan-HAKAlien" src="hakalien.html?v=8" allow="microphone"></iframe>
+        <iframe id="game" title="stackchan-HAKAlien" src="hakalien.html?v=11" allow="microphone"></iframe>
     </section>
-    <script type="module" src="app.js?v=8"></script>
+    <script type="module" src="app.js?v=9"></script>
 </body>
 </html>

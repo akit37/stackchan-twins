@@ -351,6 +351,29 @@ function remember(device) {
     return entry;
 }
 
+function isHakalienName(name) {
+    return !!(name && String(name).startsWith("StackChanHakalien"));
+}
+
+async function pullKnownDevices() {
+    if (!navigator.bluetooth.getDevices) {
+        return 0;
+    }
+    const known = await navigator.bluetooth.getDevices();
+    let added = 0;
+    for (const device of known) {
+        if (!isHakalienName(device.name)) {
+            continue;
+        }
+        remember(device);
+        added += 1;
+    }
+    if (added > 0) {
+        renderList();
+    }
+    return added;
+}
+
 async function scan() {
     if (!navigator.bluetooth) {
         setStatus("このブラウザは Web Bluetooth に対応していません。");
@@ -363,34 +386,40 @@ async function scan() {
     scanButton.disabled = true;
     setStatus("スキャン中… 本体は居眠り画面のままにしてください。");
     try {
-        let device = null;
-        try {
-            device = await navigator.bluetooth.requestDevice({
-                filters: [{ namePrefix: "StackChanHakalien" }],
-                optionalServices: [SERVICE_UUID],
-            });
-        } catch (firstErr) {
-            if (!firstErr || firstErr.name !== "NotFoundError") {
-                throw firstErr;
-            }
-            // フィルタが空のときは一覧から選ぶ（名前で確認）。
+        // macOS Chrome の namePrefix は空振りしやすい。以前許可した機体は先に拾う。
+        const known = await pullKnownDevices();
+        if (known > 0) {
+            setStatus(
+                `以前つないだ機体が ${known} 台あります。青帯／赤帯を押すか、別の機体はダイアログで選んでください。`,
+            );
+        } else {
             setStatus("一覧から StackChanHakalien-xxxx を選んでください。");
-            device = await navigator.bluetooth.requestDevice({
-                acceptAllDevices: true,
-                optionalServices: [SERVICE_UUID],
-            });
-            const name = device && device.name ? device.name : "";
-            if (!name.startsWith("StackChanHakalien")) {
-                setStatus(`「${name || "名前なし"}」は違います。StackChanHakalien-xxxx を選んでください。`);
-                return;
-            }
+        }
+        // フィルタ付き requestDevice は使わない（空ダイアログになりやすい）。
+        const device = await navigator.bluetooth.requestDevice({
+            acceptAllDevices: true,
+            optionalServices: [SERVICE_UUID],
+        });
+        const name = device && device.name ? device.name : "";
+        if (!isHakalienName(name)) {
+            setStatus(
+                `「${name || "名前なし"}」は違います。一覧に StackChan が無いときは chrome://bluetooth-internals で StackChanHakalien を Forgot してください（他社デバイスだけ出る典型症状です）。`,
+            );
+            return;
         }
         remember(device);
         renderList();
         setStatus("青帯か赤帯を押してください。もう 1 台は、もう一度スキャンします。");
     } catch (err) {
         if (err && err.name === "NotFoundError") {
-            setStatus("キャンセルされました。本体が居眠り（HAKAlien）のままか確認して、もう一度スキャンしてください。");
+            const known = found.filter((entry) => isHakalienName(entry.name)).length;
+            if (known > 0) {
+                setStatus("ダイアログは閉じました。一覧の機体に青帯／赤帯を割り当ててください。");
+            } else {
+                setStatus(
+                    "StackChan が出ないときは chrome://bluetooth-internals で両機を Forgot → ハードリロード → 再スキャンです（他デバイスだけ見える状態）。",
+                );
+            }
         } else if (err && err.name === "SecurityError") {
             setStatus("このページは Bluetooth を使えません。HTTPS か localhost で開いてください。");
         } else {

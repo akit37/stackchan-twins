@@ -392,14 +392,14 @@ void loadDeviceName() {
     snprintf(gDeviceName, sizeof(gDeviceName), "StackChanHakalien-%02X%02X", mac[4], mac[5]);
 }
 
-// macOS は BLE 公開アドレスに旧ローカル名を結びつける。
-// アプリ固有の静的ランダムアドレスにすると、新しい名前で覚え直す。
+// macOS Chrome は古い BLE アドレスを「壊れた既知デバイス」として一覧から外すことがある。
+// salt を変えるとアドレスが変わり、スキャナに新規として出る（Forgot 相当）。
 void bindBleAddress() {
     uint8_t mac[6] = {};
     esp_read_mac(mac, ESP_MAC_BT);
     uint8_t rnd[6] = {};
-    // LSB-first。salt は Heian 時代の公開アドレスとずらす。
-    const uint8_t salt[6] = {0x01, '1', 'A', 'K', 'A', 'H'};
+    // LSB-first。rev を上げると Chrome に別機体として見える。
+    const uint8_t salt[6] = {0x03, 'H', 'A', 'K', 'A', '2'};
     for (int i = 0; i < 6; ++i) {
         rnd[i] = mac[5 - i] ^ salt[i];
     }
@@ -468,10 +468,11 @@ void startBle() {
         return;
     }
     BLEAdvertising advertising = BLE.getAdvertising();
-    // 名前を広告本体へ（macOS Chrome の namePrefix 用）。
-    // 長い名前と 128bit UUID は 31 バイトに同居できない。UUID は GATT 接続後に取る。
+    // Tank と同じく名前 + UUID + scan response。
+    // macOS Chrome は UUID 付き広告の方が Devices に出しやすい。
     advertising.setName(gDeviceName);
-    advertising.setScanResponse(false);
+    advertising.addServiceUUID(serviceUuid);
+    advertising.setScanResponse(true);
     if (!BLE.startAdvertising()) {
         Serial.println("[hakalien] ble advertise failed");
         return;

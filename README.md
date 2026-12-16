@@ -7,6 +7,7 @@ M5Stack 製品版スタックチャン (K151 / CoreS3) 用のファームウェ�
 <p>
 <img src="resources/icon_tank_2x.png" alt="stackchan-DualTank" width="180">
 <img src="resources/icon_hakalien_2x.png" alt="stackchan-HAKAlien" width="180">
+<img src="resources/icon_tcp_2x.png" alt="stackchan-TCP" width="180">
 </p>
 
 stackchan-DualTank は 2 台を向かい合わせに置き、それぞれのヨーサーボの連続回転で左右の輪を回します。stackchan-HAKAlien は、検非違使と副使の向きを、2 台の首の角度で出します。
@@ -23,6 +24,7 @@ stackchan-DualTank は 2 台を向かい合わせに置き、それぞれのヨ�
 
 - [stackchan-DualTank](#stackchan-dualtank) — [機体](#機体)、[動き](#動き)
 - [stackchan-HAKAlien](#stackchan-hakalien) — 検非違使と副使の首の向き
+- [stackchan-TCP](#stackchan-tcp) — HAKAlien 同系のハッカソン用コピー
 - [共通](#共通) — [ビルド](#ビルド)、[書き込み](#書き込み)、[アプリの足し方](#アプリの足し方)、[Webサービスの起動](#webサービスの起動)
 - [謝辞](#謝辞)
 - [License](#license)
@@ -154,6 +156,22 @@ Tank を使った機体は、ヨーの角度制限がホイール用の 0 にな
 
 ---
 
+## stackchan-TCP
+
+<img src="resources/icon_tcp_2x.png" alt="stackchan-TCP" width="160">
+
+HAKAlien を複製したハッカソン用アプリです。プロトコル（向き・動作・表情・台詞）は同じで、BLE 名と UUID だけ分けています。HAKAlien 本体はそのまま残します。
+
+| 項目 | 値 |
+| --- | --- |
+| アドバタイズ名 | `StackChanTcp-XXXX` |
+| Service UUID | `e2e5e5e4-1234-5678-1234-56789abcdef0` |
+| Write Characteristic UUID | `e2e5e5e5-1234-5678-1234-56789abcdef0` |
+
+ホームから **stackchan-TCP** を開き、Web は <http://localhost:8000/tcp/>（`web/TCP起動.command`）です。役割表示は青役／赤役。詳細は [web/tcp/README.md](web/tcp/README.md)。
+
+---
+
 ## 共通
 
 ビルド、書き込み、アプリの足し方、Web の起動は、2 つのアプリで共通です。
@@ -207,7 +225,8 @@ pio run
 Chrome で <http://localhost:8000/> を開く。
 
 Tank は <http://localhost:8000/tank/>、
-HAKAlien は <http://localhost:8000/hakalien/> です。
+HAKAlien は <http://localhost:8000/hakalien/>、
+TCP は <http://localhost:8000/tcp/> です。
 
 Tank の画面は、先にスキャンして左舷と右舷へ接続し、両方つながると操作画面になる。中央のジョイスティックと、左右舷それぞれのスティックがあります。動かした方に、もう一方のノブも追従します。各機体の画面左下に BLE 名が出ます。接続すると、おでこに「左舷」「右舷」が出ます。横向きの画面で上で前進、下で後退、中央スティックの左右で旋回です。画面の数字は両舷とも前進がプラスです。向かい合わせに置くので、右舷へ送る `yaw_speed` だけ符号を反転します。機体側の正は、どちらもヨーの反時計回りです。設定は保存しません。開き方と表情の決まりは [web/tank/README.md](web/tank/README.md) にあります。送る JSON は Tank アプリのコマンドと同じです。
 

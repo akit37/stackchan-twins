@@ -304,28 +304,26 @@ int pitchAngleFor(ActId act, DirId dir, uint32_t nowMs, uint32_t actStartedMs) {
         // 左右に振るだけ。上下は動かさない（掘る／うなずきと区別）。
         return kPitchRest;
     }
-    if (act == ActId::Walk) {
-        if (dir == DirId::North) {
-            return kPitchRest + kPitchNsDelta;
-        }
-        if (dir == DirId::South) {
-            return kPitchRest - kPitchNsDelta;
-        }
-        return kPitchRest;
-    }
     if (act == ActId::Nod || act == ActId::Nod2) {
         const uint32_t span = act == ActId::Nod ? kNodOnceMs : kNodTwiceMs;
         uint32_t t = nowMs - actStartedMs;
         if (t >= span) {
             return kPitchRest;
         }
-        // 少し上 → うなだれまで深く → 少し上（埋め成功の「うん」）。掘る動作と区別する。
+        // 正面 → 下へ → 正面（埋め成功の「うん」）。掘る動作と区別する。
         const uint32_t cycle = kNodOnceMs;
         const uint32_t local = t % cycle;
         if (local < 300) {
             return lerpAngle(kPitchRest, kPitchBow, local, 300);
         }
         return lerpAngle(kPitchBow, kPitchRest, local - 300, cycle - 300);
+    }
+    // idle / walk / その他: 待機(45°)から上下 ±45°（0..900 にクランプ）
+    if (dir == DirId::North) {
+        return kPitchRest + kPitchNsDelta;  // 900
+    }
+    if (dir == DirId::South) {
+        return kPitchRest - kPitchNsDelta;  // 0
     }
     return kPitchRest;
 }

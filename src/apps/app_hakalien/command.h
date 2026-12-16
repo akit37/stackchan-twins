@@ -9,8 +9,8 @@
 // {"role":"red","dir":"e","act":"dig","face":"doubt","say":"穴を掘ります","n":3}
 // 接続直後の {"role":"blue"} は、おでこの表示だけを変える。
 //
-// 正面（ヨー 0）を北とする。正のヨーは反時計回りで、北を向いたときの左、つまり西。
-// 待機は正面より少し上（30°）。南北の移動だけ ±15°。東西ヨーと掘る／埋めるの上下は従来どおり。
+// ヨー 0 を正面。正のヨーは反時計回り（北を向いたときの左＝西）。
+// ピッチはサーボ可動 0..90°。待機は上 45°なので、そこから ±45° で下=0°・上=90°。
 // act: idle dig fill walk cheer roll bow nod nod2
 // face: neutral happy angry sad doubt sleepy heart dizzy
 
@@ -39,15 +39,15 @@ enum class FaceId : uint8_t {
 enum class RoleId : uint8_t { None = 0, Blue = 1, Red = 2 };
 
 constexpr int kYawNorth = 0;
-constexpr int kYawEast = -450;
-constexpr int kYawWest = 450;
+constexpr int kYawEast = -450;   // 右 45°
+constexpr int kYawWest = 450;    // 左 45°
 constexpr int kYawSouth = 0;
-constexpr int kPitchFront = 0;
-constexpr int kPitchRest = 300;      // 待機・開始: 少し上 30°
-constexpr int kPitchNsDelta = 150;   // 南北移動の上下 15°
-constexpr int kPitchNod = 280;       // 掘る／埋めるの上向き（従来）
-constexpr int kPitchBow = -200;      // うなだれ
-constexpr int kPitchRollLow = -250;  // ロールの下端
+constexpr int kPitchFront = 450;     // 接続・待機: 上 45°（可動 0..90 内で下に振れる）
+constexpr int kPitchRest = 450;      // 同上
+constexpr int kPitchNsDelta = 450;   // 待機から ±45° → 上90° / 下0°
+constexpr int kPitchNod = 700;       // 掘る／埋めるの上
+constexpr int kPitchBow = 0;         // うなだれ（可動下限）
+constexpr int kPitchRollLow = 50;    // ロールの下端
 constexpr uint32_t kNodHalfMs = 160;
 constexpr uint32_t kCheerStepMs = 220;
 constexpr uint32_t kRollMs = 1200;  // やられ: 左右へ素早く振る（位置モード）
@@ -73,8 +73,8 @@ bool parsePoseCommand(const char* json, size_t length, PoseCommand* out);
 // {"role":"blue"} か {"role":"red"}。姿勢のフィールドが含まれるものは false。
 bool parseRoleAssignment(const char* json, size_t length, RoleId* out);
 
-// 0.1° 単位。東は右 45°、西は左 45°、北と南は正面。cheer / roll は左右に振る。
+// 0.1° 単位。東は右 45°、西は左 45°、北と南はヨー正面。cheer / roll は左右に振る。
 int yawAngleFor(DirId dir, ActId act, uint32_t nowMs, uint32_t actStartedMs);
 
-// dig/fill は正面↔上。idle は少し上。walk は南北だけ ±15°。roll は上下も振る。
+// dig/fill は正面↔上。idle/walk は北=+45°・南=-45°・東西=正面。roll は上下も振る。
 int pitchAngleFor(ActId act, DirId dir, uint32_t nowMs, uint32_t actStartedMs);

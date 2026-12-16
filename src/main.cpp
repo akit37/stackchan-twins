@@ -17,6 +17,7 @@
 #include "apps/app_hakalien/app_hakalien.h"
 #include "apps/app_home/app_home.h"
 #include "apps/app_tank/app_tank.h"
+#include "apps/app_tcp/app_tcp.h"
 
 void setup() {
     M5StackChan.begin();
@@ -28,6 +29,7 @@ void setup() {
     installApp(std::make_unique<AppHome>());
     installApp(std::make_unique<AppTank>());
     installApp(std::make_unique<AppHakalien>());
+    installApp(std::make_unique<AppTcp>());
     openApp("home");
 }
 

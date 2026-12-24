@@ -14,6 +14,7 @@
 #include <memory>
 
 #include "apps/app.h"
+#include "apps/app_clear/app_clear.h"
 #include "apps/app_hakalien/app_hakalien.h"
 #include "apps/app_home/app_home.h"
 #include "apps/app_tank/app_tank.h"
@@ -30,6 +31,7 @@ void setup() {
     installApp(std::make_unique<AppTank>());
     installApp(std::make_unique<AppHakalien>());
     installApp(std::make_unique<AppTcp>());
+    installApp(std::make_unique<AppClear>());
     openApp("home");
 }
 

@@ -24,6 +24,7 @@
 #include "command.h"
 #include "side_label.h"
 
+#include "../ble_link.h"
 #include "../home_bar.h"
 
 namespace {
@@ -50,6 +51,7 @@ std::atomic<uint8_t> gFaceMode{static_cast<uint8_t>(FaceId::Normal)};
 std::atomic<uint16_t> gDizzyPhase{0};
 std::atomic<uint8_t> gSide{static_cast<uint8_t>(SideId::None)};
 char gDeviceName[24] = "StackChanTank-????";
+bool gBleReady = false;
 
 m5avatar::Avatar gAvatar;
 FaceId gAppliedFace = FaceId::Normal;
@@ -74,6 +76,11 @@ void drawChrome(M5Canvas* spi, m5avatar::DrawContext* ctx) {
     spi->setTextDatum(lgfx::v1::textdatum::TL_DATUM);
     spi->setTextWrap(false);
     spi->drawString(gDeviceName, 4, 220);
+    if (!gBleReady) {
+        spi->setTextDatum(lgfx::v1::textdatum::bottom_right);
+        spi->drawString("BLEなし", 316, 220);
+        spi->setTextDatum(lgfx::v1::textdatum::TL_DATUM);
+    }
 
     const uint8_t side = gSide.load();
     const uint8_t* bits = nullptr;
@@ -218,34 +225,15 @@ void loadDeviceName() {
     snprintf(gDeviceName, sizeof(gDeviceName), "StackChanTank-%02X%02X", mac[4], mac[5]);
 }
 
-void bindBleAddress() {
-    uint8_t mac[6] = {};
-    esp_read_mac(mac, ESP_MAC_BT);
-    uint8_t rnd[6] = {};
-    const uint8_t salt[6] = {0x01, '1', 'K', 'N', 'A', 'T'};
-    for (int i = 0; i < 6; ++i) {
-        rnd[i] = mac[5 - i] ^ salt[i];
-    }
-    rnd[5] = static_cast<uint8_t>((rnd[5] & 0x3F) | 0xC0);
-    const BTAddress addr(rnd, BTAddress::Random);
-    if (!BLE.setOwnAddress(addr)) {
-        Serial.println("[tank] ble set address failed");
-        return;
-    }
-    if (!BLE.setOwnAddressType(BTAddress::Random)) {
-        Serial.println("[tank] ble set address type failed");
-        return;
-    }
-    Serial.printf("[tank] ble addr %s\n", addr.toString().c_str());
-}
-
 void startBle() {
+    gBleReady = false;
     // Arduino-ESP32 4 の BLE は BLEDevice ではなく BLE シングルトン。
-    if (!BLE.begin(gDeviceName)) {
-        Serial.println("[tank] ble begin failed");
+    // salt はアプリごとに違う。アドレスが同じだと Chrome が前のアプリ名を出す。
+    static const uint8_t salt[6] = {0x01, '1', 'K', 'N', 'A', 'T'};
+    if (!bleLinkBegin(gDeviceName, salt, "tank")) {
+        Serial.println("[tank] ble start failed");
         return;
     }
-    bindBleAddress();
     BLE.setMTU(185);
 
     static const BLEUUID serviceUuid(kServiceUuid);
@@ -291,6 +279,7 @@ void startBle() {
 
     if (!server.start()) {
         Serial.println("[tank] ble server start failed");
+        bleLinkStop();
         return;
     }
     BLEAdvertising advertising = BLE.getAdvertising();
@@ -299,8 +288,10 @@ void startBle() {
     advertising.setScanResponse(true);
     if (!BLE.startAdvertising()) {
         Serial.println("[tank] ble advertise failed");
+        bleLinkStop();
         return;
     }
+    gBleReady = true;
     Serial.printf("[tank] advertising %s\n", gDeviceName);
 }
 
@@ -396,8 +387,7 @@ void AppTank::onClose() {
     }
     applySide(SideId::None);
     applyIdle();
-    if (BLE) {
-        BLE.end();
-    }
+    gBleReady = false;
+    bleLinkStop();
     Serial.println("[tank] closed");
 }

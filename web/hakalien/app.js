@@ -39,6 +39,7 @@ const FACE_LABEL = {
 const statusEl = document.querySelector("#status");
 const scanButton = document.querySelector("#scan");
 const disconnectButton = document.querySelector("#disconnect");
+const forgetButton = document.querySelector("#forget");
 const deviceList = document.querySelector("#devices");
 const emptyEl = document.querySelector("#empty");
 const liveEl = document.querySelector("#live");
@@ -300,7 +301,7 @@ function renderList() {
         if (entry.role) {
             bits.push(whoLabel(entry.role));
         }
-        bits.push(entry.connected ? "接続済み" : "未接続");
+        bits.push(linkLabel(entry));
         state.textContent = bits.join(" · ");
         who.append(name, state);
 
@@ -327,7 +328,13 @@ function remember(device) {
     let entry = found.find((item) => item.id === device.id);
     if (entry) {
         entry.device = device;
-        entry.name = device.name || entry.name || "名前なし";
+        if (device.name) {
+            entry.name = device.name;
+        }
+        if (!gattUp(entry)) {
+            entry.connected = false;
+            entry.characteristic = null;
+        }
         return entry;
     }
     entry = {
@@ -355,6 +362,30 @@ function isHakalienName(name) {
     return !!(name && String(name).startsWith("StackChanHakalien"));
 }
 
+function gattUp(entry) {
+    return !!(entry.device && entry.device.gatt && entry.device.gatt.connected);
+}
+
+function linkReady(entry) {
+    return !!(entry.connected && entry.characteristic && gattUp(entry));
+}
+
+function linkLabel(entry) {
+    if (linkReady(entry)) {
+        return "接続済み";
+    }
+    if (gattUp(entry)) {
+        return "未確認";
+    }
+    return "未接続";
+}
+
+function sleep(ms) {
+    return new Promise((resolve) => {
+        setTimeout(resolve, ms);
+    });
+}
+
 async function pullKnownDevices() {
     if (!navigator.bluetooth.getDevices) {
         return 0;
@@ -362,10 +393,13 @@ async function pullKnownDevices() {
     const known = await navigator.bluetooth.getDevices();
     let added = 0;
     for (const device of known) {
+        // 保存名がこのアプリのものだけ戻す。戻した行は未接続のままにする。
         if (!isHakalienName(device.name)) {
             continue;
         }
-        remember(device);
+        const entry = remember(device);
+        entry.connected = false;
+        entry.characteristic = null;
         added += 1;
     }
     if (added > 0) {
@@ -400,19 +434,21 @@ async function scan() {
             acceptAllDevices: true,
             optionalServices: [SERVICE_UUID],
         });
+        const entry = remember(device);
+        entry.connected = false;
+        entry.characteristic = null;
+        renderList();
         const name = device && device.name ? device.name : "";
         if (!isHakalienName(name)) {
             setStatus(
-                `「${name || "名前なし"}」は違います。一覧に StackChan が無いときは chrome://bluetooth-internals で StackChanHakalien を Forgot してください（他社デバイスだけ出る典型症状です）。`,
+                `「${name || "名前なし"}」を一覧に入れました。接続するとき HAKAlien のサービスを確認します。機体では stackchan-HAKAlien を開いてください。`,
             );
             return;
         }
-        remember(device);
-        renderList();
-        setStatus("青帯か赤帯を押してください。もう 1 台は、もう一度スキャンします。");
+        setStatus("青帯か赤帯を押してください。一覧はまだ未接続です。もう 1 台は、もう一度スキャンします。");
     } catch (err) {
         if (err && err.name === "NotFoundError") {
-            const known = found.filter((entry) => isHakalienName(entry.name)).length;
+            const known = found.length;
             if (known > 0) {
                 setStatus("ダイアログは閉じました。一覧の機体に青帯／赤帯を割り当ててください。");
             } else {
@@ -448,13 +484,22 @@ function characteristicFlags(characteristic) {
     };
 }
 
-async function connectEntry(entry) {
+async function openAppLink(entry) {
+    entry.connected = false;
+    entry.characteristic = null;
+    if (gattUp(entry)) {
+        entry.device.gatt.disconnect();
+        await sleep(200);
+    }
     const server = await entry.device.gatt.connect();
     const service = await server.getPrimaryService(SERVICE_UUID);
     const characteristic = await service.getCharacteristic(CHARACTERISTIC_UUID);
     const flags = characteristicFlags(characteristic);
     if (!flags.canWithout && !flags.canWith) {
         throw new Error("書き込みできるキャラクタリスティックがありません。");
+    }
+    if (!gattUp(entry)) {
+        throw new Error("GATT が切れました。");
     }
     entry.characteristic = characteristic;
     entry.canWithout = flags.canWithout;
@@ -464,6 +509,16 @@ async function connectEntry(entry) {
     entry.inflight = false;
     entry.dirty = false;
     entry.desired = null;
+}
+
+async function connectEntry(entry) {
+    try {
+        await openAppLink(entry);
+    } catch (err) {
+        closeLink(entry);
+        await sleep(250);
+        await openAppLink(entry);
+    }
 }
 
 async function writePayload(entry, text) {
@@ -555,7 +610,7 @@ async function assign(entry, role) {
     if (busy) {
         return;
     }
-    if (entry.role === role && entry.connected) {
+    if (entry.role === role && linkReady(entry)) {
         return;
     }
     busy = true;
@@ -571,10 +626,8 @@ async function assign(entry, role) {
             entry.role = null;
         }
         entry.role = role;
-        if (!entry.device.gatt.connected) {
+        if (!linkReady(entry)) {
             entry.connected = false;
-        }
-        if (!entry.connected) {
             await connectEntry(entry);
         }
         flush(entry, encodeRole(role));
@@ -626,8 +679,51 @@ async function disconnectAll() {
     setStatus("切断しました。もう一度スキャンして割り当ててください。");
 }
 
+async function forgetLinks() {
+    await disconnectAll();
+    if (!navigator.bluetooth || !navigator.bluetooth.getDevices) {
+        found.length = 0;
+        renderList();
+        setStatus(
+            "一覧を空にしました。このブラウザは保存済みの許可を一覧できません。Chrome のサイト設定で、いま開いているアドレス（localhost と 127.0.0.1 は別）の Bluetooth をリセットしてください。",
+        );
+        return;
+    }
+    let forgot = 0;
+    let unsupported = 0;
+    try {
+        const devices = await navigator.bluetooth.getDevices();
+        for (const device of devices) {
+            if (device.gatt && device.gatt.connected) {
+                device.gatt.disconnect();
+            }
+            if (typeof device.forget !== "function") {
+                unsupported += 1;
+                continue;
+            }
+            await device.forget();
+            forgot += 1;
+        }
+    } catch (err) {
+        found.length = 0;
+        renderList();
+        setStatus(err && err.message ? err.message : "許可を消せませんでした。");
+        return;
+    }
+    found.length = 0;
+    renderList();
+    if (unsupported > 0) {
+        setStatus(
+            `${forgot} 件は忘れました。${unsupported} 件はこのブラウザでは消せません。Chrome のサイト設定で、いま開いているアドレス（localhost と 127.0.0.1 は別）の Bluetooth をリセットしてください。`,
+        );
+        return;
+    }
+    setStatus(`接続の許可を ${forgot} 件忘れました。機体で stackchan-HAKAlien を開いてからスキャンしてください。`);
+}
+
 scanButton.addEventListener("click", scan);
 disconnectButton.addEventListener("click", disconnectAll);
+forgetButton.addEventListener("click", forgetLinks);
 llmCheckButton.addEventListener("click", checkLlm);
 toGameButton.addEventListener("click", showGame);
 window.addEventListener("message", (event) => {

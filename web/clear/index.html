@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#14160f">
+    <title>接続を忘れる</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #14160f;
+            --ink: #f4f2e8;
+            --muted: #b4b6a4;
+            --line: #3a3e2e;
+            --panel: #22261a;
+            --left: #d5e36a;
+            font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100dvh;
+            background: var(--bg);
+            color: var(--ink);
+        }
+        main {
+            max-width: 40rem;
+            margin: 0 auto;
+            padding: 2.5rem 1.25rem 3rem;
+        }
+        h1 { font-size: 1.8rem; font-weight: 650; margin: 0 0 0.4rem; }
+        p, li { color: var(--muted); line-height: 1.55; }
+        ol { padding-left: 1.2rem; }
+        button {
+            font: inherit;
+            border: 0;
+            border-radius: 999px;
+            padding: 0.55rem 1rem;
+            background: var(--left);
+            color: #1c2014;
+        }
+        button:disabled { opacity: 0.45; }
+        #status { color: var(--ink); }
+        a { color: var(--left); }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>接続を忘れる</h1>
+        <p id="status">このページを開いているアドレスの Bluetooth 許可だけを消します。localhost と 127.0.0.1 は別のサイトです。</p>
+        <p><button id="forget" type="button">このサイトの接続を忘れる</button></p>
+        <ol>
+            <li>機体のホームで <strong>接続を解除</strong> を開く。Bluetooth の接続と広告が止まる。サーボの原点は残る。</li>
+            <li>スキャンするときと同じアドレスで、このページを開く。起動用の窓は <code>127.0.0.1</code>、説明書の <code>localhost</code> とは別です。</li>
+            <li><strong>このサイトの接続を忘れる</strong> を押す。</li>
+            <li>使いたいアプリを機体で開き、そのアプリのページでスキャンする。一覧の「接続済み」は、サービスまでつながったあとに出る。</li>
+        </ol>
+        <p><code>chrome://bluetooth-internals</code> の Forgot は、このページの許可を消しません。ボタンで消せないときは、Chrome のサイト設定でこのアドレスの Bluetooth をリセットしてください。</p>
+        <p><a href="../">アプリ一覧へ戻る</a></p>
+    </main>
+    <script type="module" src="clear.js?v=1"></script>
+</body>
+</html>

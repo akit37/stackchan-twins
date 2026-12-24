@@ -102,10 +102,16 @@ body.playing .play {
 
 .bar {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: 1rem;
     align-items: flex-end;
     padding: 1rem 1.25rem 0.4rem;
+}
+
+.titles {
+    flex: 1 1 16rem;
+    min-width: 0;
 }
 
 h1 {
@@ -120,8 +126,13 @@ h1 {
 
 .tools {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.6rem;
     align-items: center;
+}
+
+.tools button {
+    white-space: nowrap;
 }
 
 button {

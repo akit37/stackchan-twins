@@ -25,6 +25,7 @@
 #include "../app_hakalien/command.h"
 #include "../app_hakalien/yaw_position.h"
 
+#include "../ble_link.h"
 #include "../home_bar.h"
 
 namespace {
@@ -63,6 +64,7 @@ uint16_t gSayN = 0;
 uint32_t gSayUntil = 0;
 char gDeviceName[24] = "StackChanTcp-????";
 bool gBadgeInstalled = false;
+bool gBleReady = false;
 
 m5avatar::Avatar gAvatar;
 FaceId gAppliedFace = FaceId::Neutral;
@@ -166,6 +168,10 @@ void drawOverlay(M5Canvas* spi, m5avatar::DrawContext* ctx) {
     spi->setFont(&lgfx::fonts::Font2);
     spi->setTextDatum(lgfx::v1::textdatum::bottom_left);
     spi->drawString(gDeviceName, 4, 236);
+    if (!gBleReady) {
+        spi->setTextDatum(lgfx::v1::textdatum::bottom_right);
+        spi->drawString("BLEなし", 316, 236);
+    }
     drawHomeBar(spi, ink);
 }
 
@@ -703,36 +709,14 @@ bool parseAutoCommand(const char* json, size_t /*length*/, bool* outOn) {
     return false;
 }
 
-// macOS Chrome は古い BLE アドレスを「壊れた既知デバイス」として一覧から外すことがある。
-// salt を変えるとアドレスが変わり、スキャナに新規として出る（Forgot 相当）。
-void bindBleAddress() {
-    uint8_t mac[6] = {};
-    esp_read_mac(mac, ESP_MAC_BT);
-    uint8_t rnd[6] = {};
-    // LSB-first。rev を上げると Chrome に別機体として見える。
-    const uint8_t salt[6] = {0x04, 'H', 'A', 'K', 'A', '2'};
-    for (int i = 0; i < 6; ++i) {
-        rnd[i] = mac[5 - i] ^ salt[i];
-    }
-    rnd[5] = static_cast<uint8_t>((rnd[5] & 0x3F) | 0xC0);
-    const BTAddress addr(rnd, BTAddress::Random);
-    if (!BLE.setOwnAddress(addr)) {
-        Serial.println("[tcp] ble set address failed");
-        return;
-    }
-    if (!BLE.setOwnAddressType(BTAddress::Random)) {
-        Serial.println("[tcp] ble set address type failed");
-        return;
-    }
-    Serial.printf("[tcp] ble addr %s\n", addr.toString().c_str());
-}
-
 void startBle() {
-    if (!BLE.begin(gDeviceName)) {
-        Serial.println("[tcp] ble begin failed");
+    gBleReady = false;
+    // salt はアプリごとに違う。アドレスが同じだと Chrome が前のアプリ名を出す。
+    static const uint8_t salt[6] = {0x04, 'H', 'A', 'K', 'A', '2'};
+    if (!bleLinkBegin(gDeviceName, salt, "tcp")) {
+        Serial.println("[tcp] ble start failed");
         return;
     }
-    bindBleAddress();
     BLE.setMTU(185);
 
     static const BLEUUID serviceUuid(kServiceUuid);
@@ -781,6 +765,7 @@ void startBle() {
 
     if (!server.start()) {
         Serial.println("[tcp] ble server start failed");
+        bleLinkStop();
         return;
     }
     BLEAdvertising advertising = BLE.getAdvertising();
@@ -791,8 +776,10 @@ void startBle() {
     advertising.setScanResponse(true);
     if (!BLE.startAdvertising()) {
         Serial.println("[tcp] ble advertise failed");
+        bleLinkStop();
         return;
     }
+    gBleReady = true;
     Serial.printf("[tcp] advertising %s\n", gDeviceName);
 }
 
@@ -961,8 +948,7 @@ void AppTcp::onClose() {
     }
     applyRole(RoleId::None);
     applyIdle();
-    if (BLE) {
-        BLE.end();
-    }
+    gBleReady = false;
+    bleLinkStop();
     Serial.println("[tcp] closed");
 }
